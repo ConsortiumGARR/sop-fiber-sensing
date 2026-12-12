@@ -30,9 +30,10 @@
   const conj = (x) => [x[0], -x[1]];
   function su2FromOmega(om) {
     // D = cos(th/2) I + i sin(th/2) (n1 sz + n2 sx - n3 sy)   (spec §5.6, inverse map)
-    const th = norm(om), n = th > 0 ? scale(om, 1 / th) : [0, 0, 0];
-    const c = Math.cos(th / 2), s = Math.sin(th / 2);
-    return [C(c, s * n[0]), C(-s * n[2], s * n[1]), C(s * n[2], s * n[1]), C(c, -s * n[0])];
+    // sin(th/2)/th, finite for tiny (even denormal) th.
+    const th = norm(om), k = th < 1e-6 ? 0.5 - (th * th) / 48 : Math.sin(th / 2) / th;
+    const c = Math.cos(th / 2), n = scale(om, k);
+    return [C(c, n[0]), C(-n[2], n[1]), C(n[2], n[1]), C(c, -n[0])];
   }
   function omegaFromSU2(D) {
     const ux = -(D[1][1] + D[2][1]), uy = -(D[1][0] - D[2][0]), uz = -(D[0][1] - D[3][1]);
@@ -284,6 +285,7 @@
           let d = "", pen = false;
           s.x.forEach((x, i) => {
             const y = s.y[i];
+            if (x < xr[0] || x > xr[1]) return;
             if (!Number.isFinite(y)) { pen = false; return; }
             d += `${pen ? "L" : "M"}${X(x).toFixed(1)},${Y(Math.max(yr[0], Math.min(yr[1], y))).toFixed(1)}`;
             pen = true;
@@ -451,14 +453,15 @@
     const sel = html("select", {}, html("label", { class: "sfs-row" }, panel));
     sel.parentElement.prepend(html("span", { class: "sfs-label" }, null, "Perturbation"));
     for (const [v, t] of [["sustained", "sustained squeeze"], ["tap", "tap (0.1 s)"], ["vibration", "vibration, 5 Hz"]]) html("option", { value: v }, sel, t);
-    sel.addEventListener("change", () => { st.kind = sel.value; refresh(); });
+    sel.addEventListener("change", () => { st.kind = sel.value; s3.input.disabled = st.kind !== "sustained"; refresh(); });
     const s1 = slider(panel, "Cutoff f_c", -3, 0, 0.01, Math.log10(st.fc), (v) => { st.fc = Math.pow(10, v); refresh(); },
       (v) => `${Math.pow(10, v).toPrecision(2)} Hz (τ = ${(1 / (2 * Math.PI * Math.pow(10, v))).toPrecision(2)} s)`);
     const s2 = slider(panel, "Retardance", 0.1, 3, 0.01, st.amp, (v) => { st.amp = v; refresh(); }, (v) => `${v.toFixed(2)} rad`);
     const s3 = slider(panel, "Duration (sustained)", 1, 80, 1, st.dur, (v) => { st.dur = v; refresh(); }, (v) => `${v} s`);
     const c = chart(root, { xlabel: "time (s)", ylabel: "θ = |Ω| (rad)" });
+    const zoom = html("div", { class: "sfs-note" });
     function refresh() {
-      const rate = 50, T = 100, t0 = 10, n = [0.3, -0.5, 0.81];
+      const rate = 200, T = 100, t0 = 10, n = [0.3, -0.5, 0.81];
       const samples = [], applied = [];
       for (let k = 0; k <= T * rate; k++) {
         const t = k / rate, tt = t - t0;
@@ -471,11 +474,15 @@
       }
       const th = track(samples, st.fc);
       const x = samples.map((s) => s.t);
-      c.plot([{ x, y: applied, cls: "sfs-line-applied" }, { x, y: th, cls: "sfs-line-theta" }], [0, T], [0, Math.max(0.2, st.amp * 1.1)]);
+      // Fast perturbations are shown in a zoomed window around them.
+      const xr = { sustained: [0, T], tap: [8, 14], vibration: [18, 22] }[st.kind];
+      c.plot([{ x, y: th, cls: "sfs-line-theta" }, { x, y: applied, cls: "sfs-line-applied" }], xr, [0, Math.max(0.2, st.amp * 1.1)]);
+      zoom.textContent = st.kind === "sustained" ? "" : `Zoom on t = ${xr[0]}–${xr[1]} s: the perturbation is much faster than the reference, so θ follows it.`;
     }
     [s1, s2, s3].forEach((s) => s.update());
     const legend = html("div", { class: "sfs-legend" }, root);
     legend.innerHTML = `<span class="sfs-key sfs-key-applied"></span> applied retardance &nbsp; <span class="sfs-key sfs-key-theta"></span> θ from the tracker`;
+    root.appendChild(zoom);
   }
 
   // ---------------------------------------------------------------- widget 4: measured event
