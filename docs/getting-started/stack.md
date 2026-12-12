@@ -33,8 +33,17 @@ channel as they arrive. The simulated perturbations repeat every two minutes.
 
 Telegraf rotates its archives every 10 minutes. About a minute later the
 exporter has written them to `deploy/data/dataset/` and to the bucket, and the
-**SOP archive** dashboard can read them: pick the day and the part. The RustFS
-console is at <http://localhost:9001>.
+**SOP archive** dashboard can read them: pick a part and set the time range to
+the 10 minutes before the Unix time at the end of its name. The RustFS console is
+at <http://localhost:9001>.
+
+!!! note "Limits of the archive dashboard"
+    The Parquet-S3 datasource reads one file per query. Its SQL selects, filters
+    and groups columns but has no arithmetic, and it substitutes dashboard
+    variables only in the file path. The archive dashboard therefore shows Ω,
+    PDL and quality codes for fixed channels and lane 0, but not θ. For analysis,
+    read the dataset with the [Python package](python.md), DuckDB or any Parquet
+    reader.
 
 ## Configuration
 
