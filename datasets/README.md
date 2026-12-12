@@ -8,7 +8,7 @@ Everything in this directory is dedicated to the public domain under
 Two minutes of simulated data in the format of the
 [SOP Fiber Sensing Data Specification v0.1](https://consortiumgarr.github.io/sop-fiber-sensing/specification/v0.1/):
 
-- `L0/`: Jones-matrix samples, 2 channels × 4 lanes × 200 samples/s (192 000 rows);
+- `L0/`: Jones-matrix samples, 2 channels × 4 subcarriers × 200 samples/s (192 000 rows);
 - `L1/`: rotation vectors from the reference tracker (`su2-highpass/1`, cutoff 0.01 Hz);
 - `sop-metadata.json`, `ro-crate-metadata.json`, `SHA256SUMS.txt`.
 

@@ -33,8 +33,8 @@ def _open(path: pathlib.Path):
 
 def read_jsonl(path: pathlib.Path) -> tuple[dict, dict]:
     """Return (L0 columns, L1 columns) found in one JSON-lines file."""
-    l0 = {k: [] for k in ["timestamp_ns", "timestamp_fallback", "source", "channel", "lane", *JONES_COLUMNS]}
-    l1 = {k: [] for k in ["timestamp_ns", "source", "channel", "lane", "qc", "pdl_db", *OMEGA_COLUMNS]}
+    l0 = {k: [] for k in ["timestamp_ns", "timestamp_fallback", "source", "channel", "subcarrier", *JONES_COLUMNS]}
+    l1 = {k: [] for k in ["timestamp_ns", "source", "channel", "subcarrier", "qc", "pdl_db", *OMEGA_COLUMNS]}
     with _open(path) as fh:
         for n, line in enumerate(fh, 1):
             line = line.strip()
@@ -47,7 +47,7 @@ def read_jsonl(path: pathlib.Path) -> tuple[dict, dict]:
                 continue
             if "fields" in obj and "name" in obj:  # Telegraf JSON
                 tags, f = obj.get("tags", {}), obj["fields"]
-                keys = (int(obj["timestamp"]), tags.get("source", ""), tags.get("channel", ""), int(tags.get("lane", 0)))
+                keys = (int(obj["timestamp"]), tags.get("source", ""), tags.get("channel", ""), int(tags.get("subcarrier", 0)))
                 if obj["name"] == "sop_l0":
                     _append_l0(l0, keys, f, bool(f.get("timestamp_fallback", False)))
                 elif obj["name"] == "sop_l1":
@@ -57,7 +57,7 @@ def read_jsonl(path: pathlib.Path) -> tuple[dict, dict]:
                     for c in OMEGA_COLUMNS:
                         l1[c].append(_num(f.get(c)))
             elif "jones_xx_re" in obj:  # specification L0 row
-                keys = (int(obj["timestamp_ns"]), obj["source"], obj["channel"], int(obj["lane"]))
+                keys = (int(obj["timestamp_ns"]), obj["source"], obj["channel"], int(obj["subcarrier"]))
                 _append_l0(l0, keys, obj, bool(obj.get("timestamp_fallback", False)))
     return l0, l1
 
@@ -67,7 +67,7 @@ def _num(v):
 
 
 def _append_key(cols, keys):
-    for k, v in zip(("timestamp_ns", "source", "channel", "lane"), keys):
+    for k, v in zip(("timestamp_ns", "source", "channel", "subcarrier"), keys):
         cols[k].append(v)
 
 

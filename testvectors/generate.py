@@ -123,8 +123,8 @@ class Reference:
         self.state: dict = {}
 
     def process(self, row: dict) -> dict:
-        key = (row["source"], row["channel"], row["lane"])
-        out = {k: row[k] for k in ("timestamp_ns", "source", "channel", "lane")}
+        key = (row["source"], row["channel"], row["subcarrier"])
+        out = {k: row[k] for k in ("timestamp_ns", "source", "channel", "subcarrier")}
         out.update(qc=None, pdl_db=None, omega_s1_rad=None, omega_s2_rad=None, omega_s3_rad=None)
         names = ["jones_%s_%s" % (e, p) for e in ("xx", "xy", "yx", "yy") for p in ("re", "im")]
         vals = [row[n] for n in names]
@@ -170,8 +170,8 @@ T0 = 1_796_889_600_000_000_000  # 2026-12-10T08:00:00Z
 DT = 10_000_000  # 10 ms
 
 
-def row(t, j, source="dev-a", channel="ch-1", lane=0, fallback=False, nulls=()):
-    r = {"timestamp_ns": int(t), "timestamp_fallback": fallback, "source": source, "channel": channel, "lane": lane}
+def row(t, j, source="dev-a", channel="ch-1", subcarrier=0, fallback=False, nulls=()):
+    r = {"timestamp_ns": int(t), "timestamp_fallback": fallback, "source": source, "channel": channel, "subcarrier": subcarrier}
     for (i, k), e in zip(((0, 0), (0, 1), (1, 0), (1, 1)), ("xx", "xy", "yx", "yy")):
         r[f"jones_{e}_re"] = float(j[i, k].real)
         r[f"jones_{e}_im"] = float(j[i, k].imag)
@@ -263,11 +263,11 @@ def build():
     rows = []
     us = {k: random_unitary(rng) for k in range(3)}
     for k in range(20):
-        for lane in range(3):
-            step = su2_for_stokes_rotation(rng.normal(size=3), 0.01 * (lane + 1))
-            us[lane] = step @ us[lane]
-            rows.append(row(T0 + k * DT, us[lane], channel="ch-1" if lane < 2 else "ch-2", lane=lane % 2))
-    add("interleaved_streams", "Three streams (two lanes of ch-1, one of ch-2) interleaved by time", 0.01, rows)
+        for subcarrier in range(3):
+            step = su2_for_stokes_rotation(rng.normal(size=3), 0.01 * (subcarrier + 1))
+            us[subcarrier] = step @ us[subcarrier]
+            rows.append(row(T0 + k * DT, us[subcarrier], channel="ch-1" if subcarrier < 2 else "ch-2", subcarrier=subcarrier % 2))
+    add("interleaved_streams", "Three streams (two subcarriers of ch-1, one of ch-2) interleaved by time", 0.01, rows)
 
     # Long random walks exercise the reference update (NLERP).
     for fc in (0.01, 1.0):

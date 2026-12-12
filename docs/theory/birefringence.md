@@ -113,7 +113,7 @@ the matrices of all sections. Two consequences follow:
 The frequency dependence of the section matrices produces polarization-mode
 dispersion (PMD). A coherent receiver compensates it, and different frequency
 bands of the signal see slightly different $J$. [Chapter 2](jones-matrix.md) shows
-how this gives several independent estimates, the **lanes**.
+how this gives several independent estimates, the **subcarriers**.
 
 [^ulrich80]: R. Ulrich, S. C. Rashleigh, W. Eickhoff, "Bending-induced birefringence in single-mode fibers," *Optics Letters* 5, 273–275 (1980).
 [^ulrich79]: R. Ulrich, A. Simon, "Polarization optics of twisted single-mode fibers," *Applied Optics* 18, 2241–2251 (1979).

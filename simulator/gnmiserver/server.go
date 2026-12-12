@@ -5,7 +5,7 @@
 // sop-fiber-sensing YANG model:
 //
 //	/components/component[name=<channel>]/optical-channel/state/sop-samples/
-//	    sample[timestamp=<ns>][lane=<n>]/jones-matrix/<xx|xy|yx|yy>-<re|im>
+//	    sample[timestamp=<ns>][subcarrier=<n>]/jones-matrix/<xx|xy|yx|yy>-<re|im>
 //
 // Every update carries the samples acquired since the previous one. Only STREAM
 // (any stream mode) and ONCE subscriptions are supported; the subscribed paths
@@ -145,11 +145,11 @@ func notification(b scenario.Batch) *gnmipb.Notification {
 		Update: make([]*gnmipb.Update, 0, len(b.Samples)*8+1),
 	}
 	n.Update = append(n.Update, &gnmipb.Update{
-		Path: &gnmipb.Path{Elem: []*gnmipb.PathElem{{Name: "lanes"}}},
-		Val:  &gnmipb.TypedValue{Value: &gnmipb.TypedValue_UintVal{UintVal: uint64(b.Lanes)}},
+		Path: &gnmipb.Path{Elem: []*gnmipb.PathElem{{Name: "subcarriers"}}},
+		Val:  &gnmipb.TypedValue{Value: &gnmipb.TypedValue_UintVal{UintVal: uint64(b.Subcarriers)}},
 	})
 	for _, smp := range b.Samples {
-		keys := map[string]string{"timestamp": strconv.FormatInt(smp.TimestampNs, 10), "lane": strconv.Itoa(smp.Lane)}
+		keys := map[string]string{"timestamp": strconv.FormatInt(smp.TimestampNs, 10), "subcarrier": strconv.Itoa(smp.Subcarrier)}
 		vals := [8]float64{
 			real(smp.J[0]), imag(smp.J[0]), real(smp.J[1]), imag(smp.J[1]),
 			real(smp.J[2]), imag(smp.J[2]), real(smp.J[3]), imag(smp.J[3]),

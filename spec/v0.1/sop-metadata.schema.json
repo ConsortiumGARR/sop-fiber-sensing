@@ -51,11 +51,11 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["source", "channel", "lanes"],
+        "required": ["source", "channel", "subcarriers"],
         "properties": {
           "source": { "type": "string" },
           "channel": { "type": "string" },
-          "lanes": { "type": "integer", "minimum": 1 },
+          "subcarriers": { "type": "integer", "minimum": 1 },
           "center_frequency_thz": { "type": "number", "exclusiveMinimum": 0 },
           "nominal_sample_rate_hz": { "type": "number", "exclusiveMinimum": 0 },
           "modulation": { "type": "string" },

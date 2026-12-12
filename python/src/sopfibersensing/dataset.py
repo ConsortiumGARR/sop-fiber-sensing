@@ -24,7 +24,7 @@ L0_SCHEMA = pa.schema(
         ("timestamp_fallback", pa.bool_(), False),
         ("source", pa.string(), False),
         ("channel", pa.string(), False),
-        ("lane", pa.int32(), False),
+        ("subcarrier", pa.int32(), False),
         *[(c, pa.float64()) for c in JONES_COLUMNS],
     ]
 )
@@ -34,14 +34,14 @@ L1_SCHEMA = pa.schema(
         ("timestamp_ns", TIMESTAMP, False),
         ("source", pa.string(), False),
         ("channel", pa.string(), False),
-        ("lane", pa.int32(), False),
+        ("subcarrier", pa.int32(), False),
         ("qc", pa.int8(), False),
         ("pdl_db", pa.float32()),
         *[(c, pa.float32()) for c in OMEGA_COLUMNS],
     ]
 )
 
-SORT_KEYS = [("source", "ascending"), ("channel", "ascending"), ("lane", "ascending"), ("timestamp_ns", "ascending")]
+SORT_KEYS = [("source", "ascending"), ("channel", "ascending"), ("subcarrier", "ascending"), ("timestamp_ns", "ascending")]
 
 
 def l1_provenance(cutoff_hz: float, implementation: str) -> dict:
@@ -155,9 +155,9 @@ def l1_from_l0(l0: pa.Table, cutoff_hz: float) -> pa.Table:
 
 
 def iter_streams(table: pa.Table) -> Iterable[tuple[tuple, pa.Table]]:
-    """Yield ((source, channel, lane), rows) for each stream of a table."""
-    keys = table.select(["source", "channel", "lane"]).to_pylist()
-    uniq = sorted({(k["source"], k["channel"], k["lane"]) for k in keys})
-    for s, c, lane in uniq:
-        mask = pc.and_(pc.and_(pc.equal(table["source"], s), pc.equal(table["channel"], c)), pc.equal(table["lane"], lane))
-        yield (s, c, lane), table.filter(mask)
+    """Yield ((source, channel, subcarrier), rows) for each stream of a table."""
+    keys = table.select(["source", "channel", "subcarrier"]).to_pylist()
+    uniq = sorted({(k["source"], k["channel"], k["subcarrier"]) for k in keys})
+    for s, c, subcarrier in uniq:
+        mask = pc.and_(pc.and_(pc.equal(table["source"], s), pc.equal(table["channel"], c)), pc.equal(table["subcarrier"], subcarrier))
+        yield (s, c, subcarrier), table.filter(mask)

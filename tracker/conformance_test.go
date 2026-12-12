@@ -31,9 +31,9 @@ func sampleFromRow(r vectorRow) Sample {
 		TimestampNs: toInt(r["timestamp_ns"]),
 		Fallback:    r["timestamp_fallback"].(bool),
 		Key: StreamKey{
-			Source:  r["source"].(string),
-			Channel: r["channel"].(string),
-			Lane:    int32(toInt(r["lane"])),
+			Source:     r["source"].(string),
+			Channel:    r["channel"].(string),
+			Subcarrier: int32(toInt(r["subcarrier"])),
 		},
 		Complete: true,
 	}

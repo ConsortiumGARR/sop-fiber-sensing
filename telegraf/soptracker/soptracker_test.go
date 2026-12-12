@@ -16,14 +16,14 @@ import (
 )
 
 // gnmiMetric builds a metric shaped like inputs.gnmi output for the YANG model.
-func gnmiMetric(source, channel string, lane int, tsNs int64, j [8]float64) telegraf.Metric {
+func gnmiMetric(source, channel string, subcarrier int, tsNs int64, j [8]float64) telegraf.Metric {
 	f := map[string]any{}
 	names := []string{"xx_re", "xx_im", "xy_re", "xy_im", "yx_re", "yx_im", "yy_re", "yy_im"}
 	for i, n := range names {
 		f["sample/jones_matrix/"+n] = j[i]
 	}
 	return metric.New("sop", map[string]string{
-		"source": source, "name": channel, "lane": strconv.Itoa(lane),
+		"source": source, "name": channel, "subcarrier": strconv.Itoa(subcarrier),
 		"timestamp": strconv.FormatInt(tsNs, 10), "path": "/components/component/optical-channel/state/sop-samples",
 	}, f, time.Unix(0, tsNs+700_000_000))
 }
@@ -41,11 +41,11 @@ func TestOutputsAndLive(t *testing.T) {
 	id := [8]float64{1, 0, 0, 0, 0, 0, 1, 0}
 	rot := [8]float64{math.Cos(0.1), -math.Sin(0.1), 0, 0, 0, 0, math.Cos(0.1), math.Sin(0.1)} // diag(e^-i0.1, e^i0.1)
 	var out []telegraf.Metric
-	for lane := 0; lane < 2; lane++ {
-		out = append(out, p.Apply(gnmiMetric("dev", "ch", lane, 1e18, id))...)
+	for subcarrier := 0; subcarrier < 2; subcarrier++ {
+		out = append(out, p.Apply(gnmiMetric("dev", "ch", subcarrier, 1e18, id))...)
 	}
-	for lane := 0; lane < 2; lane++ {
-		out = append(out, p.Apply(gnmiMetric("dev", "ch", lane, 1e18+5e6, rot))...)
+	for subcarrier := 0; subcarrier < 2; subcarrier++ {
+		out = append(out, p.Apply(gnmiMetric("dev", "ch", subcarrier, 1e18+5e6, rot))...)
 	}
 	counts := map[string]int{}
 	var live telegraf.Metric
@@ -75,7 +75,7 @@ func TestFallbackAndPassThrough(t *testing.T) {
 	p := newProc(t)
 	m := gnmiMetric("dev", "ch", 0, 1e18, [8]float64{1, 0, 0, 0, 0, 0, 1, 0})
 	m.RemoveTag("timestamp")
-	out := p.Apply(m, metric.New("sop", map[string]string{"name": "ch"}, map[string]any{"lanes": int64(4)}, time.Now()))
+	out := p.Apply(m, metric.New("sop", map[string]string{"name": "ch"}, map[string]any{"subcarriers": int64(4)}, time.Now()))
 	for _, o := range out {
 		if o.Name() == MeasurementL1 {
 			if qc, _ := o.GetField("qc"); qc.(int64) != 5 {
@@ -112,7 +112,7 @@ func TestConformanceThroughProcessor(t *testing.T) {
 		for k, c := range cols {
 			j[k] = r[c].(float64)
 		}
-		out := p.Apply(gnmiMetric(r["source"].(string), r["channel"].(string), int(r["lane"].(float64)), int64(r["timestamp_ns"].(float64)), j))
+		out := p.Apply(gnmiMetric(r["source"].(string), r["channel"].(string), int(r["subcarrier"].(float64)), int64(r["timestamp_ns"].(float64)), j))
 		e := v.Expected[i]
 		qc, _ := out[0].GetField("qc")
 		if float64(qc.(int64)) != e["qc"].(float64) {

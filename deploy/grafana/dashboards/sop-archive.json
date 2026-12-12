@@ -11,7 +11,7 @@
   "to": "now"
  },
  "timezone": "utc",
- "description": "Reads one L1 Parquet part (one 10-minute archive) at a time from the S3 bucket. The part name ends with the Unix time at which it was closed: set the time range to the 10 minutes before it. The datasource's SQL selects and filters columns but has no arithmetic and no dashboard variables, so channels and lane are fixed in the queries; edit them for your device.",
+ "description": "Reads one L1 Parquet part (one 10-minute archive) at a time from the S3 bucket. The part name ends with the Unix time at which it was closed: set the time range to the 10 minutes before it. The datasource's SQL selects and filters columns but has no arithmetic and no dashboard variables, so channels and subcarrier are fixed in the queries; edit them for your device.",
  "templating": {
   "list": [
    {
@@ -39,7 +39,7 @@
   {
    "id": 2,
    "type": "timeseries",
-   "title": "Rotation vector Ω, channel-1 lane 0",
+   "title": "Rotation vector Ω, channel-1 subcarrier 0",
    "description": "L1 omega_s1_rad, omega_s2_rad, omega_s3_rad (qc = 0).",
    "gridPos": {
     "x": 0,
@@ -58,7 +58,7 @@
       "uid": "sfs-parquet"
      },
      "path": "$file",
-     "sqlQuery": "SELECT timestamp_ns, omega_s1_rad, omega_s2_rad, omega_s3_rad FROM parquet WHERE channel = 'channel-1' AND lane = 0 AND qc = 0 ORDER BY timestamp_ns",
+     "sqlQuery": "SELECT timestamp_ns, omega_s1_rad, omega_s2_rad, omega_s3_rad FROM parquet WHERE channel = 'channel-1' AND subcarrier = 0 AND qc = 0 ORDER BY timestamp_ns",
      "editorMode": "code",
      "refId": "A"
     }
@@ -88,7 +88,7 @@
   {
    "id": 3,
    "type": "timeseries",
-   "title": "Rotation vector Ω, channel-2 lane 0",
+   "title": "Rotation vector Ω, channel-2 subcarrier 0",
    "description": "L1 omega_s1_rad, omega_s2_rad, omega_s3_rad (qc = 0).",
    "gridPos": {
     "x": 12,
@@ -107,7 +107,7 @@
       "uid": "sfs-parquet"
      },
      "path": "$file",
-     "sqlQuery": "SELECT timestamp_ns, omega_s1_rad, omega_s2_rad, omega_s3_rad FROM parquet WHERE channel = 'channel-2' AND lane = 0 AND qc = 0 ORDER BY timestamp_ns",
+     "sqlQuery": "SELECT timestamp_ns, omega_s1_rad, omega_s2_rad, omega_s3_rad FROM parquet WHERE channel = 'channel-2' AND subcarrier = 0 AND qc = 0 ORDER BY timestamp_ns",
      "editorMode": "code",
      "refId": "A"
     }
@@ -137,7 +137,7 @@
   {
    "id": 4,
    "type": "timeseries",
-   "title": "Polarization-dependent loss, lane 0",
+   "title": "Polarization-dependent loss, subcarrier 0",
    "description": "L1 pdl_db.",
    "gridPos": {
     "x": 0,
@@ -156,7 +156,7 @@
       "uid": "sfs-parquet"
      },
      "path": "$file",
-     "sqlQuery": "SELECT timestamp_ns, pdl_db FROM parquet WHERE channel = 'channel-1' AND lane = 0 ORDER BY timestamp_ns",
+     "sqlQuery": "SELECT timestamp_ns, pdl_db FROM parquet WHERE channel = 'channel-1' AND subcarrier = 0 ORDER BY timestamp_ns",
      "editorMode": "code",
      "refId": "A"
     },
@@ -166,7 +166,7 @@
       "uid": "sfs-parquet"
      },
      "path": "$file",
-     "sqlQuery": "SELECT timestamp_ns, pdl_db FROM parquet WHERE channel = 'channel-2' AND lane = 0 ORDER BY timestamp_ns",
+     "sqlQuery": "SELECT timestamp_ns, pdl_db FROM parquet WHERE channel = 'channel-2' AND subcarrier = 0 ORDER BY timestamp_ns",
      "editorMode": "code",
      "refId": "B"
     }
@@ -240,7 +240,7 @@
       "uid": "sfs-parquet"
      },
      "path": "$file",
-     "sqlQuery": "SELECT channel, lane, qc, COUNT(*) AS samples FROM parquet GROUP BY channel, lane, qc ORDER BY channel, lane, qc",
+     "sqlQuery": "SELECT channel, subcarrier, qc, COUNT(*) AS samples FROM parquet GROUP BY channel, subcarrier, qc ORDER BY channel, subcarrier, qc",
      "editorMode": "code",
      "refId": "A"
     }

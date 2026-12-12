@@ -4,7 +4,7 @@ title: 3. The rotation vector
 
 # 3. The rotation vector
 
-The receiver gives a Jones matrix $J(t)$ per lane, many times per second
+The receiver gives a Jones matrix $J(t)$ per subcarrier, many times per second
 ([chapter 2](jones-matrix.md)). The fiber turns the Poincaré sphere
 ([chapter 1](birefringence.md)). This chapter shows how the reference algorithm of
 the [specification](../specification/v0.1.md#5-reference-algorithm) turns each $J$
@@ -132,8 +132,8 @@ the reference algorithm itself:
   wraps and looks smaller. Values near $\pi$, or jumps of that size between
   consecutive samples, mean a very fast large rotation or a problem in the data:
   check the `qc` column.
-- **Noise floor.** On a quiet link each lane shows a few tens of milliradians of
-  white estimation noise from sample to sample. The mean over $N$ lanes lowers it
+- **Noise floor.** On a quiet link each subcarrier shows a few tens of milliradians of
+  white estimation noise from sample to sample. The mean over $N$ subcarriers lowers it
   by about $\sqrt{N}$.
 - **Not an absolute stress.** $\boldsymbol{\Omega}$ measures changes on time scales shorter
   than $1/f_c$. Changing $f_c$ changes the values; L1 therefore records it as

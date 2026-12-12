@@ -28,7 +28,7 @@ docker compose up -d --build
 ```
 
 Open Grafana at <http://localhost:3000> (user `admin`, password from `.env`). The
-**SOP live** dashboard shows the lane-mean rotation angle and vector of each
+**SOP live** dashboard shows the subcarrier-mean rotation angle and vector of each
 channel as they arrive. The simulated perturbations repeat every two minutes.
 
 Telegraf rotates its archives every 10 minutes. About a minute later the
@@ -41,13 +41,13 @@ at <http://localhost:9001>.
     The Parquet-S3 datasource reads one file per query. Its SQL selects, filters
     and groups columns but has no arithmetic, and it substitutes dashboard
     variables only in the file path. The archive dashboard therefore shows Ω,
-    PDL and quality codes for fixed channels and lane 0, but not θ. For analysis,
+    PDL and quality codes for fixed channels and subcarrier 0, but not θ. For analysis,
     read the dataset with the [Python package](python.md), DuckDB or any Parquet
     reader.
 
 ## Configuration
 
-- `deploy/simulator/scenario.yaml`: links, lanes, sample rate, perturbations.
+- `deploy/simulator/scenario.yaml`: links, subcarriers, sample rate, perturbations.
 - `deploy/telegraf/telegraf.conf`: gNMI targets and outputs. Add your devices
   to `inputs.gnmi`; see [Telegraf processor](telegraf.md) for other data layouts.
 - `deploy/telegraf/sop_tracker.conf`: `cutoff_hz` of the tracker.
@@ -58,7 +58,7 @@ at <http://localhost:9001>.
 
 ## Sizing
 
-With the default scenario (2 channels × 4 lanes × 200 samples/s = 1600 samples/s),
+With the default scenario (2 channels × 4 subcarriers × 200 samples/s = 1600 samples/s),
 Telegraf uses about a quarter of a CPU core, mostly to decode gNMI and encode JSON;
 the tracker itself needs about 300 ns per sample. The uncompressed JSON-lines
 archive grows by about 2 GB per hour until the exporter converts it; the Parquet

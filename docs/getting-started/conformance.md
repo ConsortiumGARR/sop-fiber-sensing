@@ -15,7 +15,7 @@ Each vector is a JSON file:
 {
   "name": "known_rotation_s3_1.0",
   "cutoff_hz": 0.01,
-  "input":    [ { "timestamp_ns": ..., "timestamp_fallback": false, "source": "dev-a", "channel": "ch-1", "lane": 0,
+  "input":    [ { "timestamp_ns": ..., "timestamp_fallback": false, "source": "dev-a", "channel": "ch-1", "subcarrier": 0,
                   "jones_xx_re": ..., "jones_xx_im": ..., "...": "..." } ],
   "expected": [ { "timestamp_ns": ..., "qc": 1, "pdl_db": ..., "omega_s1_rad": null, "...": "..." } ]
 }

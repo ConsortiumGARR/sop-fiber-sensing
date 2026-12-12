@@ -99,7 +99,7 @@ type l0Row struct {
 	TimestampFallback bool    `json:"timestamp_fallback"`
 	Source            string  `json:"source"`
 	Channel           string  `json:"channel"`
-	Lane              int     `json:"lane"`
+	Subcarrier        int     `json:"subcarrier"`
 	XXRe              float64 `json:"jones_xx_re"`
 	XXIm              float64 `json:"jones_xx_im"`
 	XYRe              float64 `json:"jones_xy_re"`
@@ -167,7 +167,7 @@ func generate(args []string) {
 			for _, s := range b.Samples {
 				j := s.J
 				if err := enc.Encode(l0Row{
-					TimestampNs: s.TimestampNs, Source: b.Source, Channel: b.Channel, Lane: s.Lane,
+					TimestampNs: s.TimestampNs, Source: b.Source, Channel: b.Channel, Subcarrier: s.Subcarrier,
 					XXRe: r(real(j[0])), XXIm: r(imag(j[0])), XYRe: r(real(j[1])), XYIm: r(imag(j[1])),
 					YXRe: r(real(j[2])), YXIm: r(imag(j[2])), YYRe: r(real(j[3])), YYIm: r(imag(j[3])),
 				}); err != nil {

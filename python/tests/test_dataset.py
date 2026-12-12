@@ -30,7 +30,7 @@ def test_roundtrip_and_provenance(tmp_path):
 
     # L1 written as float32 still matches the vector within the conformance tolerance.
     got = ds.read_level(tmp_path, "L1").to_pylist()
-    exp = sorted(v["expected"], key=lambda r: (r["source"], r["channel"], r["lane"], r["timestamp_ns"]))
+    exp = sorted(v["expected"], key=lambda r: (r["source"], r["channel"], r["subcarrier"], r["timestamp_ns"]))
     for g, e in zip(got, exp):
         assert g["qc"] == e["qc"]
         for c in ("omega_s1_rad", "omega_s2_rad", "omega_s3_rad"):

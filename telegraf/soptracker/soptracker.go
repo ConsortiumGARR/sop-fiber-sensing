@@ -45,11 +45,11 @@ type SOPTracker struct {
 	Emit     []string `toml:"emit"`
 
 	// Input mapping (defaults match the sop-fiber-sensing YANG model).
-	Measurements []string `toml:"measurements"`
-	SourceTag    string   `toml:"source_tag"`
-	ChannelTag   string   `toml:"channel_tag"`
-	LaneTag      string   `toml:"lane_tag"`
-	TimestampTag string   `toml:"timestamp_tag"`
+	Measurements  []string `toml:"measurements"`
+	SourceTag     string   `toml:"source_tag"`
+	ChannelTag    string   `toml:"channel_tag"`
+	SubcarrierTag string   `toml:"subcarrier_tag"`
+	TimestampTag  string   `toml:"timestamp_tag"`
 	// JonesFields: suffixes of the 8 input fields, in the order
 	// xx_re, xx_im, xy_re, xy_im, yx_re, yx_im, yy_re, yy_im.
 	JonesFields []string `toml:"jones_fields"`
@@ -58,14 +58,14 @@ type SOPTracker struct {
 
 	Log telegraf.Logger `toml:"-"`
 
-	tr         *tracker.Tracker
-	emitL0     bool
-	emitL1     bool
-	emitLive   bool
-	measSet    map[string]bool
-	live       map[string]*liveAcc
-	maxLane    map[string]int
-	lastForget int64
+	tr            *tracker.Tracker
+	emitL0        bool
+	emitL1        bool
+	emitLive      bool
+	measSet       map[string]bool
+	live          map[string]*liveAcc
+	maxSubcarrier map[string]int
+	lastForget    int64
 }
 
 type liveAcc struct {
@@ -112,7 +112,7 @@ func (p *SOPTracker) Init() error {
 	}
 	def(&p.SourceTag, "source")
 	def(&p.ChannelTag, "name")
-	def(&p.LaneTag, "lane")
+	def(&p.SubcarrierTag, "subcarrier")
 	def(&p.TimestampTag, "timestamp")
 	if len(p.JonesFields) == 0 {
 		p.JonesFields = []string{
@@ -124,12 +124,12 @@ func (p *SOPTracker) Init() error {
 		return fmt.Errorf("jones_fields must list 8 field names, got %d", len(p.JonesFields))
 	}
 	p.live = make(map[string]*liveAcc)
-	p.maxLane = make(map[string]int)
+	p.maxSubcarrier = make(map[string]int)
 	return nil
 }
 
 // Apply processes metrics in order. Jones samples are replaced by L0/L1 metrics;
-// live metrics are emitted once every lane of an instant has arrived.
+// live metrics are emitted once every subcarrier of an instant has arrived.
 func (p *SOPTracker) Apply(in ...telegraf.Metric) []telegraf.Metric {
 	out := make([]telegraf.Metric, 0, 2*len(in))
 	for _, m := range in {
@@ -143,7 +143,7 @@ func (p *SOPTracker) Apply(in ...telegraf.Metric) []telegraf.Metric {
 			continue
 		}
 		res := p.tr.Process(s)
-		tags := map[string]string{"source": s.Key.Source, "channel": s.Key.Channel, "lane": strconv.Itoa(int(s.Key.Lane))}
+		tags := map[string]string{"source": s.Key.Source, "channel": s.Key.Channel, "subcarrier": strconv.Itoa(int(s.Key.Subcarrier))}
 		t := time.Unix(0, s.TimestampNs)
 		if p.emitL0 {
 			f := make(map[string]any, 9)
@@ -197,7 +197,7 @@ func (p *SOPTracker) sample(m telegraf.Metric) (tracker.Sample, [8]float64, int,
 		}
 	}
 	if found == 0 {
-		return s, v, 0, false // not a Jones sample (e.g. the "lanes" leaf)
+		return s, v, 0, false // not a Jones sample (e.g. the "subcarriers" leaf)
 	}
 	s.Complete = found == 0xff
 	for i := 0; i < 4; i++ {
@@ -205,10 +205,10 @@ func (p *SOPTracker) sample(m telegraf.Metric) (tracker.Sample, [8]float64, int,
 	}
 	s.Key.Source, _ = m.GetTag(p.SourceTag)
 	s.Key.Channel, _ = m.GetTag(p.ChannelTag)
-	if l, ok := m.GetTag(p.LaneTag); ok {
+	if l, ok := m.GetTag(p.SubcarrierTag); ok {
 		n, err := strconv.ParseInt(l, 10, 32)
 		if err == nil {
-			s.Key.Lane = int32(n)
+			s.Key.Subcarrier = int32(n)
 		}
 	}
 	s.TimestampNs = m.Time().UnixNano()
@@ -225,11 +225,11 @@ func (p *SOPTracker) sample(m telegraf.Metric) (tracker.Sample, [8]float64, int,
 	return s, v, found, true
 }
 
-// addLive accumulates the lane mean of Omega for one (source, channel, instant).
+// addLive accumulates the subcarrier mean of Omega for one (source, channel, instant).
 func (p *SOPTracker) addLive(out []telegraf.Metric, s tracker.Sample, res tracker.Result) []telegraf.Metric {
 	key := s.Key.Source + "\x00" + s.Key.Channel
-	if int(s.Key.Lane) > p.maxLane[key] {
-		p.maxLane[key] = int(s.Key.Lane)
+	if int(s.Key.Subcarrier) > p.maxSubcarrier[key] {
+		p.maxSubcarrier[key] = int(s.Key.Subcarrier)
 	}
 	acc := p.live[key]
 	if acc != nil && acc.ts != s.TimestampNs {
@@ -247,7 +247,7 @@ func (p *SOPTracker) addLive(out []telegraf.Metric, s tracker.Sample, res tracke
 		}
 		acc.valid++
 	}
-	if acc.seen > p.maxLane[key] {
+	if acc.seen > p.maxSubcarrier[key] {
 		out = p.flushLive(out, key)
 	}
 	return out
@@ -265,8 +265,8 @@ func (p *SOPTracker) flushLive(out []telegraf.Metric, key string) []telegraf.Met
 		map[string]string{"source": acc.source, "channel": acc.channel},
 		map[string]any{
 			"omega_s1_rad": o[0], "omega_s2_rad": o[1], "omega_s3_rad": o[2],
-			"theta_rad": math.Sqrt(o[0]*o[0] + o[1]*o[1] + o[2]*o[2]),
-			"lanes":     int64(acc.valid),
+			"theta_rad":   math.Sqrt(o[0]*o[0] + o[1]*o[1] + o[2]*o[2]),
+			"subcarriers": int64(acc.valid),
 		},
 		time.Unix(0, acc.ts)))
 }

@@ -1,20 +1,20 @@
 # sfs-simulator scenario. All values are generic and do not describe any device.
 seed: 7
-sample_rate_hz: 200        # samples per second, per lane
+sample_rate_hz: 200        # samples per second, per subcarrier
 update_interval_s: 0.5     # one gNMI notification (batch) per channel every 0.5 s
 
 sources:
   - id: sim-node-a
     channels:
       - name: channel-1
-        lanes: 4
+        subcarriers: 4
       - name: channel-2
-        lanes: 4
+        subcarriers: 4
 
 fiber:
   sections: 60                # birefringent sections
   dgd_ps: 2.0                 # mean differential group delay of the link
-  lane_spacing_ghz: 15        # frequency spacing between lanes
+  subcarrier_spacing_ghz: 15        # frequency spacing between subcarriers
   drift_rad_per_sqrt_s: 0.002 # slow thermal drift of each section
   rx_pdl_db: 0.5              # receiver polarization-dependent loss
   noise_sigma: 0.005          # estimation noise per real component of J

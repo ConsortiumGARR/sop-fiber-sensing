@@ -13,13 +13,13 @@
  "refresh": "",
  "timezone": "utc",
  "liveNow": true,
- "description": "Lane-mean rotation vector of each channel, pushed by Telegraf to Grafana Live (channel stream/sfs/sop_live).",
+ "description": "Subcarrier-mean rotation vector of each channel, pushed by Telegraf to Grafana Live (channel stream/sfs/sop_live).",
  "panels": [
   {
    "id": 1,
    "type": "timeseries",
    "title": "Rotation angle \u03b8 = |\u03a9|",
-   "description": "Angle of the SOP rotation relative to the slowly moving reference (high-pass, cutoff 0.01 Hz). Lane mean.",
+   "description": "Angle of the SOP rotation relative to the slowly moving reference (high-pass, cutoff 0.01 Hz). Subcarrier mean.",
    "gridPos": {
     "x": 0,
     "y": 0,

@@ -21,7 +21,7 @@ module sop-fiber-sensing {
     "Augments the OpenConfig optical channel with batches of Jones-matrix
     samples (L0 of the SOP Fiber Sensing Data Specification). Each update
     of the 'sample' list carries the samples acquired since the previous
-    update, keyed by their acquisition time and lane.
+    update, keyed by their acquisition time and subcarrier.
 
     Conventions (specification section 2): forward channel matrix J,
     transmitter to receiver; first column = received field for an
@@ -93,11 +93,12 @@ module sop-fiber-sensing {
       description
         "Jones-matrix samples of the optical channel.";
 
-      leaf lanes {
+      leaf subcarriers {
         type uint8;
         description
           "Number of independent Jones estimates reported at each sampling
-          instant, e.g. one per digital subcarrier.";
+          instant: one per digital subcarrier or frequency band processed
+          by the receiver.";
       }
 
       leaf nominal-sample-rate {
@@ -106,7 +107,7 @@ module sop-fiber-sensing {
         }
         units "hertz";
         description
-          "Nominal number of samples per second, per lane.";
+          "Nominal number of samples per second, per subcarrier.";
       }
 
       leaf jones-origin {
@@ -116,7 +117,7 @@ module sop-fiber-sensing {
       }
 
       list sample {
-        key "timestamp lane";
+        key "timestamp subcarrier";
         description
           "Samples acquired since the previous update of this list. The
           'timestamp' key is the acquisition time; the notification
@@ -129,15 +130,15 @@ module sop-fiber-sensing {
             epoch (UTC), from the device clock.";
         }
 
-        leaf lane {
+        leaf subcarrier {
           type uint8;
           description
-            "Lane index, from 0 to lanes - 1.";
+            "Subcarrier index, from 0 to subcarriers - 1.";
         }
 
         container jones-matrix {
           description
-            "Forward channel Jones matrix of this lane at this instant.";
+            "Forward channel Jones matrix of this subcarrier at this instant.";
           uses jones-matrix-state;
         }
       }

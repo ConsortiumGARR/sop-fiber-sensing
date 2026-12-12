@@ -5,7 +5,7 @@
 // Data Specification v0.1: it turns L0 Jones-matrix samples into L1 rows
 // (quality code, PDL and high-pass rotation vector on the Poincaré sphere).
 //
-// A Tracker keeps one state per stream (source, channel, lane). It is not safe
+// A Tracker keeps one state per stream (source, channel, subcarrier). It is not safe
 // for concurrent use: feed it from one goroutine, in arrival order.
 package tracker
 
@@ -35,9 +35,9 @@ const (
 
 // StreamKey identifies one stream.
 type StreamKey struct {
-	Source  string
-	Channel string
-	Lane    int32
+	Source     string
+	Channel    string
+	Subcarrier int32
 }
 
 // Sample is one L0 row.

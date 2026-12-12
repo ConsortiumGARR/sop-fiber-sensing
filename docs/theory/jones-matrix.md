@@ -69,13 +69,12 @@ metadata how it was obtained (`jones_origin`).
   $U_{now}U_{ref}^H = R\,(F_{now}F_{ref}^H)\,R^H$: the transmitter disappears and the
   receiver only changes the frame of the rotation axis, not the angle.
 
-## Several estimates per instant: lanes
+## Several estimates per instant: subcarriers
 
 The equalizer response depends on frequency, because of PMD. Receivers that
 process the signal in several frequency bands, or that transmit several digital
-subcarriers, have one estimate of $J$ per band. These estimates see the same fiber
-perturbation, but their noise is largely independent. The specification calls
-them **lanes**. Averaging the rotation vectors of $N$ lanes lowers the white
+subcarriers, have one estimate of $J$ per **subcarrier**. These estimates see the
+same fiber perturbation, but their noise is largely independent. Averaging the rotation vectors of $N$ subcarriers lowers the white
 estimation noise by about $\sqrt{N}$, which the [example stack](../getting-started/stack.md)
 uses for its live view.
 

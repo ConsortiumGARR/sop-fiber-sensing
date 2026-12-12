@@ -25,7 +25,7 @@ QC_MEANING = {
 }
 
 JONES_COLUMNS = [f"jones_{e}_{p}" for e in ("xx", "xy", "yx", "yy") for p in ("re", "im")]
-KEY_COLUMNS = ["timestamp_ns", "source", "channel", "lane"]
+KEY_COLUMNS = ["timestamp_ns", "source", "channel", "subcarrier"]
 OMEGA_COLUMNS = ["omega_s1_rad", "omega_s2_rad", "omega_s3_rad"]
 
 
@@ -38,7 +38,7 @@ class _State:
 
 @dataclass
 class Tracker:
-    """Stateful tracker over any number of streams (source, channel, lane)."""
+    """Stateful tracker over any number of streams (source, channel, subcarrier)."""
 
     cutoff_hz: float
     _streams: dict = field(default_factory=dict, repr=False)
@@ -59,7 +59,7 @@ class Tracker:
         n = len(l0["timestamp_ns"])
         ts = np.asarray(l0["timestamp_ns"], dtype=np.int64)
         fallback = np.asarray(l0.get("timestamp_fallback", np.zeros(n, bool)), dtype=bool)
-        lanes = np.asarray(l0["lane"], dtype=np.int32)
+        subcarriers = np.asarray(l0["subcarrier"], dtype=np.int32)
         raw = np.array([np.asarray(l0[c], dtype=float) for c in JONES_COLUMNS]).T  # None -> nan
         complete = np.isfinite(raw).all(axis=1)
         jones = np.empty((n, 2, 2), dtype=complex)
@@ -83,7 +83,7 @@ class Tracker:
         # Stateful part (§5.4-§5.7), in row order.
         two_pi_fc = 2 * math.pi * self.cutoff_hz
         for i in np.flatnonzero(ok & ~fallback):
-            key = (l0["source"][i], l0["channel"][i], int(lanes[i]))
+            key = (l0["source"][i], l0["channel"][i], int(subcarriers[i]))
             t = int(ts[i])
             a_now, b_now = complex(u[i, 0, 0]), complex(u[i, 0, 1])
             st = self._streams.get(key)

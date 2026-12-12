@@ -52,14 +52,14 @@ func randomSU2(r *rand.Rand) M {
 
 // Config describes one simulated link.
 type Config struct {
-	Sections         int            `yaml:"sections"`             // number of birefringent sections
-	DGDps            float64        `yaml:"dgd_ps"`               // mean differential group delay of the link, ps
-	LaneSpacingGHz   float64        `yaml:"lane_spacing_ghz"`     // frequency spacing of the lanes
-	DriftRadPerSqrtS float64        `yaml:"drift_rad_per_sqrt_s"` // thermal random walk of each section
-	RxPDLdB          float64        `yaml:"rx_pdl_db"`            // receiver polarization-dependent loss
-	NoiseSigma       float64        `yaml:"noise_sigma"`          // std. dev. of the estimation noise per real component
-	PhaseNoiseRad    float64        `yaml:"phase_noise_rad"`      // std. dev. of the random common phase step per sample
-	Perturbations    []Perturbation `yaml:"perturbations"`
+	Sections             int            `yaml:"sections"`               // number of birefringent sections
+	DGDps                float64        `yaml:"dgd_ps"`                 // mean differential group delay of the link, ps
+	SubcarrierSpacingGHz float64        `yaml:"subcarrier_spacing_ghz"` // frequency spacing of the subcarriers
+	DriftRadPerSqrtS     float64        `yaml:"drift_rad_per_sqrt_s"`   // thermal random walk of each section
+	RxPDLdB              float64        `yaml:"rx_pdl_db"`              // receiver polarization-dependent loss
+	NoiseSigma           float64        `yaml:"noise_sigma"`            // std. dev. of the estimation noise per real component
+	PhaseNoiseRad        float64        `yaml:"phase_noise_rad"`        // std. dev. of the random common phase step per sample
+	Perturbations        []Perturbation `yaml:"perturbations"`
 }
 
 // Perturbation is a localized stress applied at a fraction of the link length.
@@ -83,8 +83,8 @@ func (c *Config) Defaults() {
 	if c.DGDps == 0 {
 		c.DGDps = 2
 	}
-	if c.LaneSpacingGHz == 0 {
-		c.LaneSpacingGHz = 15
+	if c.SubcarrierSpacingGHz == 0 {
+		c.SubcarrierSpacingGHz = 15
 	}
 	if c.DriftRadPerSqrtS == 0 {
 		c.DriftRadPerSqrtS = 0.002
@@ -126,28 +126,28 @@ type section struct {
 	tau    float64 // DGD of the section, s
 }
 
-// Link is one simulated fiber with its lanes.
+// Link is one simulated fiber with its subcarriers.
 type Link struct {
-	cfg      Config
-	lanes    int
-	rng      *rand.Rand
-	sections []section
-	rxPDL    M
-	phase    float64
-	lastT    float64
+	cfg         Config
+	subcarriers int
+	rng         *rand.Rand
+	sections    []section
+	rxPDL       M
+	phase       float64
+	lastT       float64
 }
 
-// NewLink builds a link with the given number of lanes and random seed.
-func NewLink(cfg Config, lanes int, seed int64) (*Link, error) {
+// NewLink builds a link with the given number of subcarriers and random seed.
+func NewLink(cfg Config, subcarriers int, seed int64) (*Link, error) {
 	cfg.Defaults()
 	if err := cfg.Validate(); err != nil {
 		return nil, err
 	}
-	if lanes < 1 {
-		return nil, fmt.Errorf("lanes must be >= 1")
+	if subcarriers < 1 {
+		return nil, fmt.Errorf("subcarriers must be >= 1")
 	}
 	r := rand.New(rand.NewSource(seed))
-	l := &Link{cfg: cfg, lanes: lanes, rng: r}
+	l := &Link{cfg: cfg, subcarriers: subcarriers, rng: r}
 	tauSec := cfg.DGDps * 1e-12 / math.Sqrt(float64(cfg.Sections))
 	for i := 0; i < cfg.Sections; i++ {
 		sign := 1.0
@@ -209,7 +209,7 @@ func (l *Link) perturbationAt(k int, t float64) M {
 }
 
 // Sample advances the link to time t (s, non-decreasing) and returns the noisy
-// forward Jones matrix of every lane.
+// forward Jones matrix of every subcarrier.
 func (l *Link) Sample(t float64) []M {
 	dt := t - l.lastT
 	if dt < 0 {
@@ -224,9 +224,9 @@ func (l *Link) Sample(t float64) []M {
 	}
 	l.phase += l.cfg.PhaseNoiseRad * l.rng.NormFloat64()
 
-	out := make([]M, l.lanes)
-	for lane := 0; lane < l.lanes; lane++ {
-		df := (float64(lane) - float64(l.lanes-1)/2) * l.cfg.LaneSpacingGHz * 1e9
+	out := make([]M, l.subcarriers)
+	for subcarrier := 0; subcarrier < l.subcarriers; subcarrier++ {
+		df := (float64(subcarrier) - float64(l.subcarriers-1)/2) * l.cfg.SubcarrierSpacingGHz * 1e9
 		j := identity
 		for k, s := range l.sections {
 			phi := s.phase + 2*math.Pi*df*s.tau
@@ -239,7 +239,7 @@ func (l *Link) Sample(t float64) []M {
 		for i := range j {
 			j[i] = j[i]*ph + complex(l.cfg.NoiseSigma*l.rng.NormFloat64(), l.cfg.NoiseSigma*l.rng.NormFloat64())
 		}
-		out[lane] = j
+		out[subcarrier] = j
 	}
 	return out
 }

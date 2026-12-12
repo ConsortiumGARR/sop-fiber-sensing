@@ -7,7 +7,7 @@ title: Simulator
 `sfs-simulator` models a fiber link as a chain of randomly oriented birefringent
 sections whose orientation drifts slowly, adds localized perturbations at chosen
 points, receiver PDL, a random common phase and estimation noise, and samples the
-forward Jones matrix of every lane.
+forward Jones matrix of every subcarrier.
 
 ```bash
 cd simulator
@@ -27,7 +27,7 @@ update_interval_s: 0.5
 sources:
   - id: sim-node-a
     channels:
-      - {name: channel-1, lanes: 4}
+      - {name: channel-1, subcarriers: 4}
 fiber:
   sections: 60
   dgd_ps: 2.0
