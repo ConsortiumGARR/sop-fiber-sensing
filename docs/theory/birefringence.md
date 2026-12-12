@@ -10,6 +10,63 @@ polarization (SOP) of the light does not change along the fiber. A real fiber is
 never perfect: the two modes see slightly different refractive indices $n_x$ and
 $n_y$. This is **birefringence**, and mechanical stress changes it.
 
+## Propagation modes: round core and oval core
+
+A single-mode fiber guides one spatial mode, the fundamental **HE$_{11}$** mode
+(LP$_{01}$ in the weakly guiding approximation). Its field is almost transverse
+and close to a Gaussian across the core, and it exists in **two orthogonal
+polarizations**, along $x$ and along $y$. Each travels as
+$\mathbf{E}(x, y)\, e^{i(\omega t - \beta z)}$ with its own propagation constant
+$\beta = 2\pi n_\mathrm{eff}/\lambda$, where $n_\mathrm{eff}$ is the effective index
+of the mode.
+
+**Perfect fiber.** If the core is perfectly round and the glass is free of stress,
+the fiber looks the same after any rotation about its axis. The $x$ and $y$ modes
+are then equivalent and have the same propagation constant, $\beta_x = \beta_y$:
+they are **degenerate**. Any combination of them is again a mode, so light of any
+polarization keeps its SOP along the whole fiber. The degeneracy is also fragile:
+because the two modes travel in step, even a tiny perturbation couples them
+efficiently and changes the SOP.
+
+**Oval core.** If the core is an ellipse with semi-axes $a > b$, the symmetry is
+broken. The two modes are polarized along the axes of the ellipse, and the one
+polarized along the major axis has the larger effective index: $\beta_x > \beta_y$.
+The fiber is birefringent, with
+
+$$
+B = n_{\mathrm{eff},x} - n_{\mathrm{eff},y}, \qquad
+\Delta\beta = \beta_x - \beta_y = \frac{2\pi}{\lambda} B, \qquad
+L_B = \frac{2\pi}{\Delta\beta} = \frac{\lambda}{B} .
+$$
+
+For a small ellipticity $B$ grows roughly as the square of the ellipticity. Light
+launched along one axis excites a single mode and keeps its polarization. Light
+launched at an angle $\psi$ excites both modes, which accumulate the phase
+difference $\Delta\beta\, z$. Removing the common phase,
+
+$$
+\mathbf{E}(z) \propto \begin{pmatrix} e^{-i\Delta\beta z/2} & 0 \\ 0 & e^{+i\Delta\beta z/2} \end{pmatrix}
+\begin{pmatrix} \cos\psi \\ \sin\psi \end{pmatrix} ,
+$$
+
+so the SOP goes from linear to elliptical, circular, elliptical again, linear at
+$-\psi$, and repeats after one **beat length** $L_B$. This is the retarder of the
+[next sections](#a-birefringent-element-is-a-rotation-of-the-sphere) with
+retardance $\varphi = \Delta\beta\, z$.
+
+<div class="sfs-widget" data-widget="fiber-modes"></div>
+
+In the figure, the top row shows the transverse electric field of the two
+HE$_{11}$ modes over the cross-section (cladding in grey, core in blue). The
+bottom row shows the polarization ellipse along 20 mm of fiber; the short arrow
+gives the sense of rotation of the field. The values of $B$ are illustrative, of
+the order of fibers made on purpose with an elliptical core. A standard telecom
+fiber is much closer to round: its residual $B$ is of order $10^{-7}$, with beat
+lengths of meters to tens of meters, and it changes along the fiber. Fibers that
+are designed to **maintain** polarization (PM fibers) use an elliptical core or
+stress rods to reach $B \approx 10^{-4}$ or more, with beat lengths of a few
+millimeters, so that small perturbations can no longer couple the two modes.
+
 ## Polarization and the Poincaré sphere
 
 The transverse electric field of a monochromatic wave is described by the

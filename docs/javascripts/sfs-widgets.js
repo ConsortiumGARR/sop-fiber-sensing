@@ -301,6 +301,111 @@
     return out;
   }
 
+  // ---------------------------------------------------------------- widget 0: fiber modes
+  // Round vs oval core: the two HE11 polarization modes and the SOP along z.
+  // B(e) = B_MAX (e / E_MAX)^2 is an illustrative scaling (geometric birefringence ~ e^2).
+  function fiberModes(root) {
+    const LAMBDA = 1.55e-6, E_MAX = 0.3, B_MAX = 4e-4, Z_MAX = 0.02, NPOS = 11;
+    const st = { e: 0, psi: 45 };
+    const panel = html("div", { class: "sfs-panel sfs-panel-wide" }, root);
+    const s1 = slider(panel, "Ellipticity 1 − b/a", 0, E_MAX, 0.005, st.e, (v) => { st.e = v; refresh(); },
+      (v) => (v === 0 ? "0 (round)" : v.toFixed(3)));
+    const s2 = slider(panel, "Input angle ψ", 0, 90, 1, st.psi, (v) => { st.psi = v; refresh(); }, (v) => `${v}° from x`);
+    const readout = html("div", { class: "sfs-readout" }, panel);
+
+    // Cross-sections of the two modes.
+    const W = 720, H = 210;
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, class: "sfs-chart", role: "img" }, root);
+    const defs = el("defs", {}, svg);
+    const marker = (cls, size) => {
+      const m = el("marker", { id: `sfs-arrow-${Math.random().toString(36).slice(2)}`, viewBox: "0 0 10 10", refX: 8, refY: 5,
+        markerWidth: size, markerHeight: size, orient: "auto-start-reverse" }, defs);
+      el("path", { d: "M0,0 L10,5 L0,10 z", class: cls }, m);
+      return `url(#${m.id})`;
+    };
+    const arrowUrl = marker("sfs-arrowhead", 6);
+    const sec = el("g", {}, svg);
+    // Propagation strip.
+    const H2 = 170;
+    const svg2 = el("svg", { viewBox: `0 0 ${W} ${H2}`, class: "sfs-chart", role: "img" }, root);
+    const defs2 = el("defs", {}, svg2);
+    const polMk = el("marker", { id: `sfs-pol-${Math.random().toString(36).slice(2)}`, viewBox: "0 0 10 10", refX: 6, refY: 5,
+      markerWidth: 3.2, markerHeight: 3.2, orient: "auto" }, defs2);
+    el("path", { d: "M0,0 L10,5 L0,10 z", class: "sfs-arrowhead-pol" }, polMk);
+    const axMk = el("marker", { id: `sfs-ax-${Math.random().toString(36).slice(2)}`, viewBox: "0 0 10 10", refX: 8, refY: 5,
+      markerWidth: 6, markerHeight: 6, orient: "auto" }, defs2);
+    el("path", { d: "M0,0 L10,5 L0,10 z", class: "sfs-arrowhead" }, axMk);
+    const polUrl = `url(#${polMk.id})`, axUrl = `url(#${axMk.id})`;
+    const strip = el("g", {}, svg2);
+    const note = html("div", { class: "sfs-note" }, root);
+
+    function crossSection(cx, cy, pol, a, b, title, sub) {
+      const g = el("g", {}, sec);
+      el("circle", { cx, cy, r: 82, class: "sfs-cladding" }, g);
+      el("ellipse", { cx, cy, rx: a, ry: b, class: "sfs-core" }, g);
+      const wx = a * 1.15, wy = b * 1.15, step = 13;
+      for (let x = -78; x <= 78; x += step) for (let y = -78; y <= 78; y += step) {
+        if (x * x + y * y > 78 * 78) continue;
+        const amp = Math.exp(-(x * x) / (wx * wx) - (y * y) / (wy * wy));
+        if (amp < 0.06) continue;
+        const L = 5.5 * amp, dx = pol === "x" ? L : 0, dy = pol === "x" ? 0 : L;
+        el("line", { x1: cx + x - dx, y1: cy - y + dy, x2: cx + x + dx, y2: cy - y - dy, class: `sfs-field sfs-field-${pol}`,
+          "stroke-opacity": (0.35 + 0.65 * amp).toFixed(2) }, g);
+      }
+      el("text", { x: cx, y: cy - 90, class: "sfs-axis-text", "text-anchor": "middle" }, g).textContent = title;
+      el("text", { x: cx, y: cy + 102, class: "sfs-tick", "text-anchor": "middle" }, g).textContent = sub;
+    }
+
+    function ellipseAt(cx, cy, r, Ex, Ey) {
+      // E(t) = Re(E e^{+iωt}); screen y points down.
+      const pts = [];
+      for (let k = 0; k <= 64; k++) {
+        const t = (2 * Math.PI * k) / 64, c = Math.cos(t), s = Math.sin(t);
+        pts.push(`${(cx + r * (Ex[0] * c - Ex[1] * s)).toFixed(1)},${(cy - r * (Ey[0] * c - Ey[1] * s)).toFixed(1)}`);
+      }
+      el("polyline", { points: pts.join(" "), class: "sfs-pol" }, strip);
+      const arc = [];
+      for (let k = 0; k <= 8; k++) {
+        const t = 0.12 * k, c = Math.cos(t), s = Math.sin(t);
+        arc.push(`${(cx + r * (Ex[0] * c - Ex[1] * s)).toFixed(1)},${(cy - r * (Ey[0] * c - Ey[1] * s)).toFixed(1)}`);
+      }
+      el("polyline", { points: arc.join(" "), class: "sfs-pol-dir", "marker-end": polUrl }, strip);
+    }
+
+    function refresh() {
+      const e = st.e, R0 = 30, a = R0 / Math.sqrt(1 - e), b = R0 * Math.sqrt(1 - e);
+      const B = B_MAX * Math.pow(e / E_MAX, 2), LB = B > 0 ? LAMBDA / B : Infinity;
+      sec.replaceChildren();
+      const deg = e === 0;
+      crossSection(180, 105, "x", a, b, "HE₁₁ polarized along x", deg ? "β_x" : "β_x: slow mode (major axis)");
+      crossSection(540, 105, "y", a, b, "HE₁₁ polarized along y", deg ? "β_y = β_x: degenerate" : "β_y < β_x: fast mode (minor axis)");
+      readout.textContent = deg
+        ? "Round core: B = n_x − n_y = 0, the two modes are degenerate, beat length L_B = ∞."
+        : `B = n_x − n_y ≈ ${B.toExponential(1)}, Δβ = 2πB/λ ≈ ${(2 * Math.PI * B / LAMBDA).toFixed(0)} rad/m, beat length L_B = λ/B ≈ ${(LB * 1e3).toPrecision(3)} mm`;
+
+      strip.replaceChildren();
+      const x0 = 40, x1 = W - 90, yc = 70, r = 24;
+      el("line", { x1: x0 - 25, y1: yc + 48, x2: x1 + 35, y2: yc + 48, class: "sfs-axis", "marker-end": axUrl }, strip);
+      el("text", { x: x1 + 42, y: yc + 52, class: "sfs-axislabel", "text-anchor": "start" }, strip).textContent = "z (mm)";
+      const psi = (st.psi * Math.PI) / 180;
+      for (let i = 0; i < NPOS; i++) {
+        const z = (Z_MAX * i) / (NPOS - 1), cx = x0 + ((x1 - x0) * i) / (NPOS - 1);
+        const phi = isFinite(LB) ? (2 * Math.PI * z) / LB : 0;
+        const Ex = [Math.cos(psi) * Math.cos(phi / 2), -Math.cos(psi) * Math.sin(phi / 2)];
+        const Ey = [Math.sin(psi) * Math.cos(phi / 2), Math.sin(psi) * Math.sin(phi / 2)];
+        ellipseAt(cx, yc, r, Ex, Ey);
+        el("line", { x1: cx, y1: yc + 45, x2: cx, y2: yc + 51, class: "sfs-axis" }, strip);
+        el("text", { x: cx, y: yc + 66, class: "sfs-tick", "text-anchor": "middle" }, strip).textContent = (z * 1e3).toFixed(0);
+      }
+      note.textContent = deg
+        ? "Every polarization is a mode of the round fiber, so the SOP is the same at every z."
+        : (st.psi % 90 === 0
+          ? "The input excites a single mode: the SOP does not change along z."
+          : "The input excites both modes. Their phase difference Δβ·z grows along z: the SOP goes through elliptical and circular states and repeats every L_B.");
+    }
+    [s1, s2].forEach((x) => x.update());
+  }
+
   // ---------------------------------------------------------------- widget 3: high-pass
   function highPass(root) {
     const panel = html("div", { class: "sfs-panel sfs-panel-wide" }, root);
@@ -348,7 +453,7 @@
     }).catch(() => (root.textContent = "Data not available."));
   }
 
-  const WIDGETS = { "rotation-explorer": rotationExplorer, "frame-effect": frameEffect, "high-pass": highPass, "measured-event": measuredEvent };
+  const WIDGETS = { "fiber-modes": fiberModes, "rotation-explorer": rotationExplorer, "frame-effect": frameEffect, "high-pass": highPass, "measured-event": measuredEvent };
   function init() {
     document.querySelectorAll(".sfs-widget[data-widget]").forEach((root) => {
       if (root.dataset.ready) return;
