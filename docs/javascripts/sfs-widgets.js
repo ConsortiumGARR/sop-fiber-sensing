@@ -454,8 +454,8 @@
     sel.parentElement.prepend(html("span", { class: "sfs-label" }, null, "Perturbation"));
     for (const [v, t] of [["sustained", "sustained squeeze"], ["tap", "tap (0.1 s)"], ["vibration", "vibration, 5 Hz"], ["pwave", "seismic P-wave packet"]]) html("option", { value: v }, sel, t);
     sel.addEventListener("change", () => { st.kind = sel.value; s3.input.disabled = st.kind !== "sustained"; refresh(); });
-    const s1 = slider(panel, "Cutoff f_c", -3, 0, 0.01, Math.log10(st.fc), (v) => { st.fc = Math.pow(10, v); refresh(); },
-      (v) => `${Math.pow(10, v).toPrecision(2)} Hz (τ = ${(1 / (2 * Math.PI * Math.pow(10, v))).toPrecision(2)} s)`);
+    const s1 = slider(panel, "Cutoff f_c", -4, 2, 0.01, Math.log10(st.fc), (v) => { st.fc = Math.pow(10, v); refresh(); },
+      (v) => `${+Math.pow(10, v).toPrecision(2)} Hz (τ = ${+(1 / (2 * Math.PI * Math.pow(10, v))).toPrecision(2)} s)`);
     const s2 = slider(panel, "Retardance", 0.1, 3, 0.01, st.amp, (v) => { st.amp = v; refresh(); }, (v) => `${v.toFixed(2)} rad`);
     const s3 = slider(panel, "Duration (sustained)", 1, 80, 1, st.dur, (v) => { st.dur = v; refresh(); }, (v) => `${v} s`);
     const c = chart(root, { xlabel: "time (s)", ylabel: "θ = |Ω| (rad)" });
@@ -484,7 +484,12 @@
       // Fast perturbations are shown in a zoomed window around them.
       const xr = { sustained: [0, T], tap: [8, 14], vibration: [18, 22], pwave: [8, 24] }[st.kind];
       c.plot([{ x, y: th, cls: "sfs-line-theta" }, { x, y: applied, cls: "sfs-line-applied" }], xr, [0, Math.max(0.2, st.amp * 1.1)]);
-      zoom.textContent = st.kind === "sustained" ? "" : `Zoom on t = ${xr[0]}–${xr[1]} s: the perturbation is much faster than the reference, so θ follows it.` +
+      // Slowest relevant frequency of each fast perturbation (Hz), to say whether θ follows it.
+      const fPert = { tap: 1, vibration: 5, pwave: 2 }[st.kind];
+      const follows = st.fc < 0.1 * fPert
+        ? "the perturbation is much faster than the reference, so θ follows it."
+        : "the cutoff is close to or above the frequencies of the perturbation: the reference follows part of it and θ is attenuated.";
+      zoom.textContent = st.kind === "sustained" ? "" : `Zoom on t = ${xr[0]}–${xr[1]} s: ${follows}` +
         (st.kind === "pwave" ? " The packet has an impulsive onset, a dominant frequency that glides from about 8 Hz to 2 Hz and a coda that decays in a few seconds, like the P wave of a nearby earthquake." : "");
     }
     [s1, s2, s3].forEach((s) => s.update());
