@@ -1,0 +1,63 @@
+{
+ "name": "scale_large",
+ "description": "Known rotation of 0.7 rad about [0, 1, 1] at the receiver; expected omega = [0.0, 0.494974746831, 0.494974746831]; J scaled by 1000.0 (no normalization may be assumed)",
+ "spec_version": "0.1",
+ "algorithm": "su2-highpass/1",
+ "cutoff_hz": 0.01,
+ "input": [
+  {
+   "timestamp_ns": 1796889600000000000,
+   "timestamp_fallback": false,
+   "source": "dev-a",
+   "channel": "ch-1",
+   "lane": 0,
+   "jones_xx_re": -41.05901644414466,
+   "jones_xx_im": -439.29224474429265,
+   "jones_xy_re": -746.1590557656469,
+   "jones_xy_im": 498.5811311863675,
+   "jones_yx_re": 726.7918771119565,
+   "jones_yx_im": 526.412431692336,
+   "jones_yy_re": -57.62457448367753,
+   "jones_yy_im": 437.4276254872516
+  },
+  {
+   "timestamp_ns": 1796889600010000000,
+   "timestamp_fallback": false,
+   "source": "dev-a",
+   "channel": "ch-1",
+   "lane": 0,
+   "jones_xx_re": -342.42835969967064,
+   "jones_xx_im": -364.074072324981,
+   "jones_xy_re": -793.0105417841124,
+   "jones_xy_im": 348.3204974637078,
+   "jones_yx_re": 779.2862222954868,
+   "jones_yx_im": 378.0289302084239,
+   "jones_yy_re": -355.937336501578,
+   "jones_yy_im": 350.87850340262366
+  }
+ ],
+ "expected": [
+  {
+   "timestamp_ns": 1796889600000000000,
+   "source": "dev-a",
+   "channel": "ch-1",
+   "lane": 0,
+   "qc": 1,
+   "pdl_db": 3.857309866213147e-15,
+   "omega_s1_rad": null,
+   "omega_s2_rad": null,
+   "omega_s3_rad": null
+  },
+  {
+   "timestamp_ns": 1796889600010000000,
+   "source": "dev-a",
+   "channel": "ch-1",
+   "lane": 0,
+   "qc": 0,
+   "pdl_db": 0.0,
+   "omega_s1_rad": -2.3373154866397045e-16,
+   "omega_s2_rad": 0.4949747468305834,
+   "omega_s3_rad": 0.49497474683058373
+  }
+ ]
+}

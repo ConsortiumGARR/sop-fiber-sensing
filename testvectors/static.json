@@ -1,0 +1,141 @@
+{
+ "name": "static",
+ "description": "Same unitary J for 5 samples: qc 1 then omega 0",
+ "spec_version": "0.1",
+ "algorithm": "su2-highpass/1",
+ "cutoff_hz": 0.01,
+ "input": [
+  {
+   "timestamp_ns": 1796889600000000000,
+   "timestamp_fallback": false,
+   "source": "dev-a",
+   "channel": "ch-1",
+   "lane": 0,
+   "jones_xx_re": 0.22294082931065184,
+   "jones_xx_im": -0.11969638939110062,
+   "jones_xy_re": 0.7608176789388171,
+   "jones_xy_im": 0.5976007198850781,
+   "jones_yx_re": -0.3290786367852523,
+   "jones_yx_im": -0.9097677790538488,
+   "jones_yy_re": -0.18353117952008857,
+   "jones_yy_im": 0.1742014499105915
+  },
+  {
+   "timestamp_ns": 1796889600010000000,
+   "timestamp_fallback": false,
+   "source": "dev-a",
+   "channel": "ch-1",
+   "lane": 0,
+   "jones_xx_re": 0.22294082931065184,
+   "jones_xx_im": -0.11969638939110062,
+   "jones_xy_re": 0.7608176789388171,
+   "jones_xy_im": 0.5976007198850781,
+   "jones_yx_re": -0.3290786367852523,
+   "jones_yx_im": -0.9097677790538488,
+   "jones_yy_re": -0.18353117952008857,
+   "jones_yy_im": 0.1742014499105915
+  },
+  {
+   "timestamp_ns": 1796889600020000000,
+   "timestamp_fallback": false,
+   "source": "dev-a",
+   "channel": "ch-1",
+   "lane": 0,
+   "jones_xx_re": 0.22294082931065184,
+   "jones_xx_im": -0.11969638939110062,
+   "jones_xy_re": 0.7608176789388171,
+   "jones_xy_im": 0.5976007198850781,
+   "jones_yx_re": -0.3290786367852523,
+   "jones_yx_im": -0.9097677790538488,
+   "jones_yy_re": -0.18353117952008857,
+   "jones_yy_im": 0.1742014499105915
+  },
+  {
+   "timestamp_ns": 1796889600030000000,
+   "timestamp_fallback": false,
+   "source": "dev-a",
+   "channel": "ch-1",
+   "lane": 0,
+   "jones_xx_re": 0.22294082931065184,
+   "jones_xx_im": -0.11969638939110062,
+   "jones_xy_re": 0.7608176789388171,
+   "jones_xy_im": 0.5976007198850781,
+   "jones_yx_re": -0.3290786367852523,
+   "jones_yx_im": -0.9097677790538488,
+   "jones_yy_re": -0.18353117952008857,
+   "jones_yy_im": 0.1742014499105915
+  },
+  {
+   "timestamp_ns": 1796889600040000000,
+   "timestamp_fallback": false,
+   "source": "dev-a",
+   "channel": "ch-1",
+   "lane": 0,
+   "jones_xx_re": 0.22294082931065184,
+   "jones_xx_im": -0.11969638939110062,
+   "jones_xy_re": 0.7608176789388171,
+   "jones_xy_im": 0.5976007198850781,
+   "jones_yx_re": -0.3290786367852523,
+   "jones_yx_im": -0.9097677790538488,
+   "jones_yy_re": -0.18353117952008857,
+   "jones_yy_im": 0.1742014499105915
+  }
+ ],
+ "expected": [
+  {
+   "timestamp_ns": 1796889600000000000,
+   "source": "dev-a",
+   "channel": "ch-1",
+   "lane": 0,
+   "qc": 1,
+   "pdl_db": 1.928654933106574e-15,
+   "omega_s1_rad": null,
+   "omega_s2_rad": null,
+   "omega_s3_rad": null
+  },
+  {
+   "timestamp_ns": 1796889600010000000,
+   "source": "dev-a",
+   "channel": "ch-1",
+   "lane": 0,
+   "qc": 0,
+   "pdl_db": 1.928654933106574e-15,
+   "omega_s1_rad": 0.0,
+   "omega_s2_rad": 0.0,
+   "omega_s3_rad": 0.0
+  },
+  {
+   "timestamp_ns": 1796889600020000000,
+   "source": "dev-a",
+   "channel": "ch-1",
+   "lane": 0,
+   "qc": 0,
+   "pdl_db": 1.928654933106574e-15,
+   "omega_s1_rad": 0.0,
+   "omega_s2_rad": 0.0,
+   "omega_s3_rad": 0.0
+  },
+  {
+   "timestamp_ns": 1796889600030000000,
+   "source": "dev-a",
+   "channel": "ch-1",
+   "lane": 0,
+   "qc": 0,
+   "pdl_db": 1.928654933106574e-15,
+   "omega_s1_rad": 0.0,
+   "omega_s2_rad": 0.0,
+   "omega_s3_rad": 0.0
+  },
+  {
+   "timestamp_ns": 1796889600040000000,
+   "source": "dev-a",
+   "channel": "ch-1",
+   "lane": 0,
+   "qc": 0,
+   "pdl_db": 1.928654933106574e-15,
+   "omega_s1_rad": 0.0,
+   "omega_s2_rad": 0.0,
+   "omega_s3_rad": 0.0
+  }
+ ]
+}
