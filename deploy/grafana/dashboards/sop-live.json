@@ -19,7 +19,8 @@
    "id": 1,
    "type": "timeseries",
    "title": "Rotation angle \u03b8 = |\u03a9|",
-   "description": "Angle of the SOP rotation relative to the slowly moving reference (high-pass, cutoff 0.01 Hz). Subcarrier mean.",
+   "description": "Angle of the SOP rotation relative to the slowly moving reference (high-pass, cutoff 0.001 Hz). Subcarrier mean.",
+   "maxDataPoints": 30000,
    "gridPos": {
     "x": 0,
     "y": 0,
@@ -69,6 +70,7 @@
    "type": "timeseries",
    "title": "Rotation vector \u03a9 (s1, s2, s3)",
    "description": "Components of \u03a9 = \u03b8\u00b7n\u0302 in the receiver Stokes frame: the axis gives direction, the sign the sense (right-hand rule).",
+   "maxDataPoints": 30000,
    "gridPos": {
     "x": 0,
     "y": 10,

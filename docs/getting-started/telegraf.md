@@ -29,7 +29,7 @@ sample.
 
 ```toml
 [[processors.sop_tracker]]
-  cutoff_hz = 0.01
+  cutoff_hz = 0.001
   # emit = ["l0", "l1", "live"]
 ```
 
@@ -42,7 +42,7 @@ For a device that exposes Jones matrices elsewhere, map them:
 
 ```toml
 [[processors.sop_tracker]]
-  cutoff_hz = 0.01
+  cutoff_hz = 0.001
   measurements = ["my_subscription"]
   channel_tag = "component_name"
   subcarrier_tag = "band"

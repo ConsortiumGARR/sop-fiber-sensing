@@ -46,7 +46,7 @@ D = su2_from_rotation_vector([0, 0, 0.5])  # rotation by 0.5 rad about s3
 ## Command line
 
 ```bash
-sop-fiber-sensing convert rows.jsonl.gz --dataset out/ --metadata sop-metadata.json --l1-cutoff-hz 0.01
+sop-fiber-sensing convert rows.jsonl.gz --dataset out/ --metadata sop-metadata.json --l1-cutoff-hz 0.001
 sop-fiber-sensing export /var/lib/sfs/archive --dataset out/ --metadata sop-metadata.json --watch 60 \
     --s3-endpoint http://localhost:9000 --s3-bucket sop --s3-prefix my-dataset
 sop-fiber-sensing verify out/

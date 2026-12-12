@@ -15,5 +15,5 @@
     {"source": "simulator", "channel": "channel-2", "subcarriers": 4, "nominal_sample_rate_hz": 200}
   ],
   "fiber": {"environment": "simulated", "notes": "deploy/simulator/scenario.yaml"},
-  "l1": {"algorithm": "su2-highpass/1", "cutoff_hz": 0.01, "implementation": "sop-fiber-sensing telegraf processor"}
+  "l1": {"algorithm": "su2-highpass/1", "cutoff_hz": 0.001, "implementation": "sop-fiber-sensing telegraf processor"}
 }
