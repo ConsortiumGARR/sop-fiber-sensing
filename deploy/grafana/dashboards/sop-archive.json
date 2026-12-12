@@ -1,0 +1,189 @@
+{
+ "uid": "sfs-archive",
+ "title": "SOP archive (Parquet on S3)",
+ "tags": [
+  "sop-fiber-sensing"
+ ],
+ "schemaVersion": 41,
+ "version": 1,
+ "time": {
+  "from": "now-24h",
+  "to": "now"
+ },
+ "timezone": "utc",
+ "description": "Reads one L1 Parquet part at a time from the S3 bucket. Pick the day and the part (one per 10-minute archive).",
+ "templating": {
+  "list": [
+   {
+    "name": "day",
+    "label": "Day",
+    "type": "query",
+    "datasource": {
+     "type": "tobiasworkstech-parquets3-datasource",
+     "uid": "sfs-parquet"
+    },
+    "refresh": 1,
+    "sort": 2,
+    "query": {
+     "queryType": "variable",
+     "variableQueryType": "prefixes",
+     "prefix": "sfs-example-simulated/L1/"
+    },
+    "definition": "prefixes(sfs-example-simulated/L1/)"
+   },
+   {
+    "name": "file",
+    "label": "Part",
+    "type": "query",
+    "datasource": {
+     "type": "tobiasworkstech-parquets3-datasource",
+     "uid": "sfs-parquet"
+    },
+    "refresh": 2,
+    "sort": 2,
+    "query": {
+     "queryType": "variable",
+     "variableQueryType": "files",
+     "prefix": "$day",
+     "filePattern": "*.parquet"
+    },
+    "definition": "files($day, *.parquet)"
+   },
+   {
+    "name": "channel",
+    "label": "Channel",
+    "type": "custom",
+    "query": "channel-1,channel-2",
+    "current": {
+     "text": "channel-1",
+     "value": "channel-1"
+    }
+   },
+   {
+    "name": "lane",
+    "label": "Lane",
+    "type": "custom",
+    "query": "0,1,2,3",
+    "current": {
+     "text": "0",
+     "value": "0"
+    }
+   }
+  ]
+ },
+ "panels": [
+  {
+   "id": 1,
+   "type": "timeseries",
+   "title": "Rotation vector \u03a9, $channel lane $lane",
+   "description": "L1 omega_s1_rad, omega_s2_rad, omega_s3_rad (qc = 0).",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 11
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "tobiasworkstech-parquets3-datasource",
+      "uid": "sfs-parquet"
+     },
+     "path": "$file",
+     "sqlQuery": "SELECT timestamp_ns, omega_s1_rad, omega_s2_rad, omega_s3_rad FROM parquet WHERE channel = '$channel' AND lane = $lane AND qc = 0 ORDER BY timestamp_ns",
+     "editorMode": "code",
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "rad",
+     "custom": {
+      "lineWidth": 1,
+      "showPoints": "never",
+      "spanNulls": true
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "timeFrom": null
+  },
+  {
+   "id": 2,
+   "type": "timeseries",
+   "title": "Polarization-dependent loss, $channel lane $lane",
+   "description": "L1 pdl_db.",
+   "gridPos": {
+    "x": 0,
+    "y": 11,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "tobiasworkstech-parquets3-datasource",
+      "uid": "sfs-parquet"
+     },
+     "path": "$file",
+     "sqlQuery": "SELECT timestamp_ns, pdl_db FROM parquet WHERE channel = '$channel' AND lane = $lane ORDER BY timestamp_ns",
+     "editorMode": "code",
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "dB",
+     "custom": {
+      "lineWidth": 1,
+      "showPoints": "never",
+      "spanNulls": true
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  },
+  {
+   "id": 3,
+   "type": "table",
+   "title": "Quality codes in this part",
+   "gridPos": {
+    "x": 12,
+    "y": 11,
+    "w": 12,
+    "h": 8
+   },
+   "description": "0 valid, 1 filter reset, 2 out of order, 3 singular, 4 incomplete, 5 timestamp fallback.",
+   "targets": [
+    {
+     "datasource": {
+      "type": "tobiasworkstech-parquets3-datasource",
+      "uid": "sfs-parquet"
+     },
+     "path": "$file",
+     "sqlQuery": "SELECT channel, lane, qc, COUNT(*) AS samples FROM parquet GROUP BY channel, lane, qc ORDER BY channel, lane, qc",
+     "editorMode": "code",
+     "refId": "A"
+    }
+   ]
+  }
+ ]
+}

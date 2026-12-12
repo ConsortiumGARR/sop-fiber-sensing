@@ -1,0 +1,82 @@
+# SOP Fiber Sensing example stack.
+#   simulator --gNMI--> telegraf --websocket--> grafana (live)
+#                          \--JSON lines--> exporter --Parquet--> rustfs (S3) --> grafana (archive)
+# Usage: cp .env.example .env && docker compose up -d --build   (from deploy/)
+
+name: sop-fiber-sensing
+
+services:
+  simulator:
+    build: {context: .., dockerfile: deploy/docker/simulator.Dockerfile}
+    volumes:
+      - ./simulator/scenario.yaml:/etc/sfs/scenario.yaml:ro
+    restart: unless-stopped
+
+  telegraf:
+    build: {context: .., dockerfile: deploy/docker/telegraf.Dockerfile}
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      GRAFANA_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set it in .env}
+    # Grafana Live push accepts the admin's basic credentials; for production use a
+    # service-account token ("Bearer <token>") instead.
+    entrypoint: ["/bin/sh", "-c", "export GRAFANA_BASIC_AUTH=$$(printf 'admin:%s' \"$$GRAFANA_ADMIN_PASSWORD\" | base64 | tr -d '\\n'); exec telegraf"]
+    volumes:
+      - ./telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro
+      - ./telegraf/sop_tracker.conf:/etc/telegraf/sop_tracker.conf:ro
+      - ./data/archive:/var/lib/sfs/archive
+    depends_on: [simulator, grafana]
+    restart: unless-stopped
+
+  exporter:
+    build: {context: .., dockerfile: deploy/docker/exporter.Dockerfile}
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?set it in .env}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?set it in .env}
+    command:
+      - export
+      - /var/lib/sfs/archive
+      - --dataset=/var/lib/sfs/dataset
+      - --metadata=/etc/sfs/sop-metadata.json
+      - --watch=60
+      - --s3-endpoint=http://rustfs:9000
+      - --s3-bucket=${S3_BUCKET:-sop}
+      - --s3-prefix=sfs-example-simulated
+    volumes:
+      - ./exporter/sop-metadata.json:/etc/sfs/sop-metadata.json:ro
+      - ./data/archive:/var/lib/sfs/archive
+      - ./data/dataset:/var/lib/sfs/dataset
+    depends_on: [rustfs]
+    restart: unless-stopped
+
+  rustfs:
+    image: rustfs/rustfs:1.0.7
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:?set it in .env}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:?set it in .env}
+    ports:
+      - "${RUSTFS_CONSOLE_PORT:-9001}:9001"   # web console
+    volumes:
+      - rustfs-data:/data
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:12.4.17
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set it in .env}
+      GF_INSTALL_PLUGINS: tobiasworkstech-parquets3-datasource 1.2.16
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/sop-live.json
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      S3_BUCKET: ${S3_BUCKET:-sop}
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    restart: unless-stopped
+
+volumes:
+  rustfs-data:
+  grafana-data:

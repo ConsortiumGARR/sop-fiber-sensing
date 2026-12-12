@@ -1,0 +1,119 @@
+{
+ "uid": "sfs-live",
+ "title": "SOP live",
+ "tags": [
+  "sop-fiber-sensing"
+ ],
+ "schemaVersion": 41,
+ "version": 1,
+ "time": {
+  "from": "now-2m",
+  "to": "now"
+ },
+ "refresh": "",
+ "timezone": "utc",
+ "liveNow": true,
+ "description": "Lane-mean rotation vector of each channel, pushed by Telegraf to Grafana Live (channel stream/sfs/sop_live).",
+ "panels": [
+  {
+   "id": 1,
+   "type": "timeseries",
+   "title": "Rotation angle \u03b8 = |\u03a9|",
+   "description": "Angle of the SOP rotation relative to the slowly moving reference (high-pass, cutoff 0.01 Hz). Lane mean.",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 10
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "datasource",
+      "uid": "grafana"
+     },
+     "queryType": "measurements",
+     "channel": "stream/sfs/sop_live",
+     "filter": {
+      "fields": [
+       "time",
+       "theta_rad"
+      ]
+     },
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "rad",
+     "custom": {
+      "lineWidth": 1,
+      "showPoints": "never",
+      "spanNulls": true
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  },
+  {
+   "id": 2,
+   "type": "timeseries",
+   "title": "Rotation vector \u03a9 (s1, s2, s3)",
+   "description": "Components of \u03a9 = \u03b8\u00b7n\u0302 in the receiver Stokes frame: the axis gives direction, the sign the sense (right-hand rule).",
+   "gridPos": {
+    "x": 0,
+    "y": 10,
+    "w": 24,
+    "h": 10
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "datasource",
+      "uid": "grafana"
+     },
+     "queryType": "measurements",
+     "channel": "stream/sfs/sop_live",
+     "filter": {
+      "fields": [
+       "time",
+       "omega_s1_rad",
+       "omega_s2_rad",
+       "omega_s3_rad"
+      ]
+     },
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "rad",
+     "custom": {
+      "lineWidth": 1,
+      "showPoints": "never",
+      "spanNulls": true
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  }
+ ]
+}

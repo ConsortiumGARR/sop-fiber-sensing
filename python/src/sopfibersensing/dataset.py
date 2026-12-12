@@ -16,9 +16,11 @@ import pyarrow.parquet as pq
 
 from .tracker import ALGORITHM_ID, JONES_COLUMNS, OMEGA_COLUMNS, SPEC_VERSION
 
+TIMESTAMP = pa.timestamp("ns", tz="UTC")  # INT64 + TIMESTAMP(NANOS, UTC) logical type
+
 L0_SCHEMA = pa.schema(
     [
-        ("timestamp_ns", pa.int64(), False),
+        ("timestamp_ns", TIMESTAMP, False),
         ("timestamp_fallback", pa.bool_(), False),
         ("source", pa.string(), False),
         ("channel", pa.string(), False),
@@ -29,7 +31,7 @@ L0_SCHEMA = pa.schema(
 
 L1_SCHEMA = pa.schema(
     [
-        ("timestamp_ns", pa.int64(), False),
+        ("timestamp_ns", TIMESTAMP, False),
         ("source", pa.string(), False),
         ("channel", pa.string(), False),
         ("lane", pa.int32(), False),
@@ -55,6 +57,8 @@ def to_table(columns: dict, schema: pa.Schema) -> pa.Table:
         if pa.types.is_floating(f.type) and f.nullable:
             arr = np.asarray(v, dtype=float)
             arrays.append(pa.array(arr, type=f.type, mask=~np.isfinite(arr)))
+        elif f.type == TIMESTAMP:
+            arrays.append(pa.array(np.asarray(v, dtype=np.int64), type=pa.int64()).cast(TIMESTAMP))
         else:
             arrays.append(pa.array(v, type=f.type))
     return pa.Table.from_arrays(arrays, schema=schema)
@@ -69,7 +73,8 @@ def write_level(table: pa.Table, root: pathlib.Path, level: str, *, provenance: 
     """Write one level as date partitions root/<level>/date=YYYY-MM-DD/<part>.parquet."""
     if table.num_rows == 0:
         return []
-    dates = np.array([_date(int(t)) for t in table.column("timestamp_ns").to_numpy()])
+    ts = table.column("timestamp_ns").cast(pa.int64()).to_numpy()
+    dates = np.array([_date(int(t)) for t in ts])
     written = []
     meta = None
     if provenance is not None:
@@ -141,6 +146,7 @@ def l1_from_l0(l0: pa.Table, cutoff_hz: float) -> pa.Table:
 
     l0 = l0.sort_by(SORT_KEYS)
     cols = {name: l0.column(name).to_numpy(zero_copy_only=False) for name in l0.column_names}
+    cols["timestamp_ns"] = l0.column("timestamp_ns").cast(pa.int64()).to_numpy()
     for c in JONES_COLUMNS:
         cols[c] = pc.fill_null(l0.column(c), float("nan")).to_numpy()
     cols["source"] = list(cols["source"])
