@@ -1,0 +1,14 @@
+{
+  "title": "SOP Fiber Sensing: open specification and tools for state-of-polarization fiber sensing with coherent transceivers",
+  "upload_type": "software",
+  "creators": [
+    {
+      "name": "Colantonio, Matteo",
+      "affiliation": "Consortium GARR",
+      "orcid": "0009-0003-3339-7147"
+    }
+  ],
+  "license": "Apache-2.0",
+  "keywords": ["state of polarization", "fiber sensing", "Jones matrix", "coherent optics", "gNMI", "OpenConfig", "FAIR data"],
+  "access_right": "open"
+}

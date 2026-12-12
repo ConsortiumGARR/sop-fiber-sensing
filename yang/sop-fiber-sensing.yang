@@ -1,0 +1,153 @@
+module sop-fiber-sensing {
+
+  yang-version "1";
+
+  namespace "https://github.com/ConsortiumGARR/sop-fiber-sensing/yang/sop-fiber-sensing";
+
+  prefix "sfs";
+
+  import openconfig-platform { prefix oc-platform; }
+  import openconfig-terminal-device { prefix oc-opt-term; }
+  import openconfig-types { prefix oc-types; }
+  import openconfig-extensions { prefix oc-ext; }
+
+  organization
+    "Consortium GARR";
+
+  contact
+    "https://github.com/ConsortiumGARR/sop-fiber-sensing";
+
+  description
+    "Augments the OpenConfig optical channel with batches of Jones-matrix
+    samples (L0 of the SOP Fiber Sensing Data Specification). Each update
+    of the 'sample' list carries the samples acquired since the previous
+    update, keyed by their acquisition time and lane.
+
+    Conventions (specification section 2): forward channel matrix J,
+    transmitter to receiver; first column = received field for an
+    x-polarized launch; time dependence exp(+i*omega*t).
+
+    Copyright 2026 Consortium GARR. Licensed under the Apache License,
+    Version 2.0.";
+
+  oc-ext:openconfig-version "0.1.0";
+
+  revision "2026-12-12" {
+    description
+      "Initial draft, matching specification v0.1.";
+    reference "0.1.0";
+  }
+
+  oc-ext:regexp-posix;
+  oc-ext:catalog-organization "sop-fiber-sensing";
+  oc-ext:origin "sop-fiber-sensing";
+
+  typedef jones-element {
+    type decimal64 {
+      fraction-digits 9;
+    }
+    description
+      "Real or imaginary part of one Jones-matrix element. Dimensionless.";
+  }
+
+  typedef jones-origin {
+    type enumeration {
+      enum FORWARD_ESTIMATE {
+        description
+          "The device estimates the forward channel matrix directly.";
+      }
+      enum EQUALIZER_INVERSE {
+        description
+          "The device reports the inverse of its MIMO equalizer, which
+          estimates the forward channel matrix.";
+      }
+      enum SIMULATED {
+        description
+          "Synthetic samples from a simulator.";
+      }
+    }
+    description
+      "How the reported Jones matrix was obtained.";
+  }
+
+  grouping jones-matrix-state {
+    description
+      "The four complex elements of the Jones matrix J.";
+
+    leaf xx-re { type jones-element; description "Re(J_xx)."; }
+    leaf xx-im { type jones-element; description "Im(J_xx)."; }
+    leaf xy-re { type jones-element; description "Re(J_xy)."; }
+    leaf xy-im { type jones-element; description "Im(J_xy)."; }
+    leaf yx-re { type jones-element; description "Re(J_yx)."; }
+    leaf yx-im { type jones-element; description "Im(J_yx)."; }
+    leaf yy-re { type jones-element; description "Re(J_yy)."; }
+    leaf yy-im { type jones-element; description "Im(J_yy)."; }
+  }
+
+  grouping sop-samples-top {
+    description
+      "Top-level grouping for batched Jones-matrix samples.";
+
+    container sop-samples {
+      config false;
+      description
+        "Jones-matrix samples of the optical channel.";
+
+      leaf lanes {
+        type uint8;
+        description
+          "Number of independent Jones estimates reported at each sampling
+          instant, e.g. one per digital subcarrier.";
+      }
+
+      leaf nominal-sample-rate {
+        type decimal64 {
+          fraction-digits 3;
+        }
+        units "hertz";
+        description
+          "Nominal number of samples per second, per lane.";
+      }
+
+      leaf jones-origin {
+        type jones-origin;
+        description
+          "How the reported matrix was obtained.";
+      }
+
+      list sample {
+        key "timestamp lane";
+        description
+          "Samples acquired since the previous update of this list. The
+          'timestamp' key is the acquisition time; the notification
+          timestamp is not a sample time.";
+
+        leaf timestamp {
+          type oc-types:timeticks64;
+          description
+            "Acquisition time of the sample, nanoseconds since the Unix
+            epoch (UTC), from the device clock.";
+        }
+
+        leaf lane {
+          type uint8;
+          description
+            "Lane index, from 0 to lanes - 1.";
+        }
+
+        container jones-matrix {
+          description
+            "Forward channel Jones matrix of this lane at this instant.";
+          uses jones-matrix-state;
+        }
+      }
+    }
+  }
+
+  augment "/oc-platform:components/oc-platform:component/" +
+    "oc-opt-term:optical-channel/oc-opt-term:state" {
+    description
+      "Adds Jones-matrix samples to the optical channel state.";
+    uses sop-samples-top;
+  }
+}

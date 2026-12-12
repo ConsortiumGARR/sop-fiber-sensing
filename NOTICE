@@ -1,0 +1,11 @@
+SOP Fiber Sensing
+Copyright 2026 Consortium GARR
+
+This product includes software developed at Consortium GARR.
+
+Licensing of the contents of this repository:
+- Source code: Apache License 2.0 (LICENSE, LICENSES/Apache-2.0.txt).
+- Specification, documentation and website (docs/, spec/): Creative Commons
+  Attribution 4.0 International (LICENSES/CC-BY-4.0.txt).
+- Synthetic datasets (datasets/) and test vectors (testvectors/): CC0 1.0
+  Universal (LICENSES/CC0-1.0.txt).

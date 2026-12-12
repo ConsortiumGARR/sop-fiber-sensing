@@ -1,0 +1,13 @@
+# build and caches
+/bin/
+/dist/
+/site/
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
+# runtime data of the example stack
+/deploy/data/
+*.env
+!deploy/*.env.example

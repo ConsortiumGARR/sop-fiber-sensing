@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://consortiumgarr.github.io/sop-fiber-sensing/spec/v0.1/sop-metadata.schema.json",
+  "title": "SOP Fiber Sensing dataset metadata, specification v0.1",
+  "type": "object",
+  "required": ["spec_version", "dataset_id", "title", "license", "creators", "sources", "channels"],
+  "additionalProperties": true,
+  "properties": {
+    "spec_version": { "const": "0.1" },
+    "dataset_id": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+$" },
+    "title": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "license": { "type": "string", "description": "SPDX license identifier, e.g. CC-BY-4.0 or CC0-1.0" },
+    "created_utc": { "type": "string", "format": "date-time" },
+    "creators": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string" },
+          "orcid": { "type": "string", "pattern": "^https://orcid\\.org/[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]$" },
+          "affiliation": { "type": "string" }
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "jones_origin"],
+        "properties": {
+          "id": { "type": "string" },
+          "description": { "type": "string" },
+          "jones_origin": { "enum": ["forward_estimate", "equalizer_inverse", "simulated", "other"] },
+          "jones_origin_notes": { "type": "string" },
+          "time_sync": {
+            "type": "object",
+            "properties": {
+              "protocol": { "enum": ["PTP", "NTP", "GNSS", "none"] },
+              "uncertainty_ms": { "type": "number", "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    "channels": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["source", "channel", "lanes"],
+        "properties": {
+          "source": { "type": "string" },
+          "channel": { "type": "string" },
+          "lanes": { "type": "integer", "minimum": 1 },
+          "center_frequency_thz": { "type": "number", "exclusiveMinimum": 0 },
+          "nominal_sample_rate_hz": { "type": "number", "exclusiveMinimum": 0 },
+          "modulation": { "type": "string" },
+          "symbol_rate_gbaud": { "type": "number", "exclusiveMinimum": 0 }
+        }
+      }
+    },
+    "fiber": {
+      "type": "object",
+      "properties": {
+        "length_km": { "type": "number", "minimum": 0 },
+        "type": { "type": "string" },
+        "environment": { "enum": ["lab_spool", "buried", "aerial", "submarine", "back_to_back", "simulated", "other"] },
+        "notes": { "type": "string" }
+      }
+    },
+    "l1": {
+      "type": "object",
+      "required": ["algorithm", "cutoff_hz", "implementation"],
+      "properties": {
+        "algorithm": { "const": "su2-highpass/1" },
+        "cutoff_hz": { "type": "number", "exclusiveMinimum": 0 },
+        "implementation": { "type": "string" }
+      }
+    }
+  }
+}

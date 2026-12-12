@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use this software or the data specification, please cite it as below."
+title: "SOP Fiber Sensing: open specification and tools for state-of-polarization fiber sensing with coherent transceivers"
+abstract: >-
+  An open data specification (L0 Jones-matrix samples, L1 SU(2) rotation vector),
+  a reference high-pass SU(2) tracking algorithm with test vectors, Go and Python
+  implementations, a gNMI/YANG model, a Telegraf-based collection stack and FAIR
+  Parquet/RO-Crate export for state-of-polarization sensing on optical fibers.
+type: software
+authors:
+  - family-names: Colantonio
+    given-names: Matteo
+    email: colantoniomatteo@gmail.com
+    orcid: "https://orcid.org/0009-0003-3339-7147"
+    affiliation: Consortium GARR
+license: Apache-2.0
+repository-code: "https://github.com/ConsortiumGARR/sop-fiber-sensing"
+url: "https://consortiumgarr.github.io/sop-fiber-sensing/"
+keywords:
+  - state of polarization
+  - fiber sensing
+  - Jones matrix
+  - coherent optics
+  - gNMI
+  - OpenConfig
+  - FAIR data
+version: 0.1.0
+date-released: "2026-12-12"
