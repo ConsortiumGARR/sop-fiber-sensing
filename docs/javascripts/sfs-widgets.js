@@ -1,0 +1,366 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Consortium GARR
+// Interactive figures for the SOP Fiber Sensing site. Plain JavaScript + SVG.
+// Conventions follow the specification: Stokes axes (s1, s2, s3), IEEE sign of s3,
+// right-handed rotations, D = U_now U_ref^H.
+(function () {
+  "use strict";
+  const NS = "http://www.w3.org/2000/svg";
+
+  // ---------------------------------------------------------------- vectors
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const norm = (a) => Math.hypot(a[0], a[1], a[2]);
+  const scale = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+  const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  const unit = (a) => { const n = norm(a); return n > 0 ? scale(a, 1 / n) : [0, 0, 1]; };
+  // Rodrigues: rotate v by angle th about unit axis n (right-handed).
+  function rotate(v, n, th) {
+    const c = Math.cos(th), s = Math.sin(th);
+    return add(add(scale(v, c), scale(cross(n, v), s)), scale(n, dot(n, v) * (1 - c)));
+  }
+  const fromAzEl = (az, el) => [Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el)];
+  const fmt = (x, d = 3) => (Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x).toFixed(d);
+
+  // ---------------------------------------------------------------- complex 2x2 (SU(2))
+  // Matrix as [a, b, c, d] of complex [re, im].
+  const C = (re, im = 0) => [re, im];
+  const cmul = (x, y) => [x[0] * y[0] - x[1] * y[1], x[0] * y[1] + x[1] * y[0]];
+  const cadd = (x, y) => [x[0] + y[0], x[1] + y[1]];
+  const conj = (x) => [x[0], -x[1]];
+  function su2FromOmega(om) {
+    // D = cos(th/2) I + i sin(th/2) (n1 sz + n2 sx - n3 sy)   (spec §5.6, inverse map)
+    const th = norm(om), n = th > 0 ? scale(om, 1 / th) : [0, 0, 0];
+    const c = Math.cos(th / 2), s = Math.sin(th / 2);
+    return [C(c, s * n[0]), C(-s * n[2], s * n[1]), C(s * n[2], s * n[1]), C(c, -s * n[0])];
+  }
+  function omegaFromSU2(D) {
+    const ux = -(D[1][1] + D[2][1]), uy = -(D[1][0] - D[2][0]), uz = -(D[0][1] - D[3][1]);
+    const r = [-uz, -ux, uy], nr = norm(r);
+    if (nr < 1e-12) return [0, 0, 0];
+    return scale(r, (2 * Math.atan2(nr, D[0][0] + D[3][0])) / nr);
+  }
+  const mulABH = (A, B) => [
+    cadd(cmul(A[0], conj(B[0])), cmul(A[1], conj(B[1]))), cadd(cmul(A[0], conj(B[2])), cmul(A[1], conj(B[3]))),
+    cadd(cmul(A[2], conj(B[0])), cmul(A[3], conj(B[1]))), cadd(cmul(A[2], conj(B[2])), cmul(A[3], conj(B[3]))),
+  ];
+  const mul = (A, B) => [
+    cadd(cmul(A[0], B[0]), cmul(A[1], B[2])), cadd(cmul(A[0], B[1]), cmul(A[1], B[3])),
+    cadd(cmul(A[2], B[0]), cmul(A[3], B[2])), cadd(cmul(A[2], B[1]), cmul(A[3], B[3])),
+  ];
+  const fmtC = (z) => `${fmt(z[0])}${z[1] < 0 ? " − " : " + "}${fmt(Math.abs(z[1]))}i`;
+
+  // ---------------------------------------------------------------- DOM helpers
+  function el(tag, attrs = {}, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function html(tag, attrs = {}, parent, text) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    if (text !== undefined) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function slider(parent, label, min, max, step, value, onInput, format) {
+    const row = html("label", { class: "sfs-row" }, parent);
+    html("span", { class: "sfs-label" }, row, label);
+    const input = html("input", { type: "range", min, max, step, value }, row);
+    const out = html("span", { class: "sfs-value" }, row);
+    const update = () => { out.textContent = format(+input.value); onInput(+input.value); };
+    input.addEventListener("input", update);
+    return { input, update };
+  }
+
+  // ---------------------------------------------------------------- Poincaré sphere view
+  class Sphere {
+    constructor(parent, size = 360) {
+      this.size = size;
+      this.R = size * 0.36;
+      this.yaw = -0.6; this.pitch = 0.35;
+      this.svg = el("svg", { viewBox: `0 0 ${size} ${size}`, class: "sfs-sphere", role: "img" }, parent);
+      this.layer = el("g", {}, this.svg);
+      this.draw = () => {};
+      let drag = null;
+      const start = (x, y) => (drag = { x, y, yaw: this.yaw, pitch: this.pitch });
+      const move = (x, y) => {
+        if (!drag) return;
+        this.yaw = drag.yaw + (x - drag.x) * 0.01;
+        this.pitch = Math.max(-1.5, Math.min(1.5, drag.pitch + (y - drag.y) * 0.01));
+        this.render();
+      };
+      this.svg.addEventListener("pointerdown", (e) => { this.svg.setPointerCapture(e.pointerId); start(e.clientX, e.clientY); });
+      this.svg.addEventListener("pointermove", (e) => move(e.clientX, e.clientY));
+      this.svg.addEventListener("pointerup", () => (drag = null));
+    }
+    // Screen coordinates and depth of a point on/inside the unit sphere.
+    project(p) {
+      const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+      const x1 = cy * p[0] - sy * p[1], y1 = sy * p[0] + cy * p[1];
+      const depth = cp * x1 + sp * p[2];
+      const up = -sp * x1 + cp * p[2];
+      return { x: this.size / 2 + this.R * y1, y: this.size / 2 - this.R * up, depth };
+    }
+    path(points, attrs) {
+      // Split into front and back segments; back segments are dashed.
+      let seg = [], front = null;
+      const flush = () => {
+        if (seg.length > 1) el("polyline", { points: seg.map((q) => `${q.x},${q.y}`).join(" "), fill: "none",
+          class: front ? attrs.cls : `${attrs.cls} sfs-back` }, this.layer);
+        seg = [];
+      };
+      for (const p of points) {
+        const q = this.project(p), f = q.depth >= -1e-9;
+        if (front !== null && f !== front) { seg.push(q); flush(); }
+        front = f; seg.push(q);
+      }
+      flush();
+    }
+    greatCircle(n, cls) {
+      const a = unit(Math.abs(n[2]) < 0.9 ? cross(n, [0, 0, 1]) : cross(n, [1, 0, 0]));
+      const pts = [];
+      for (let k = 0; k <= 96; k++) pts.push(rotate(a, n, (2 * Math.PI * k) / 96));
+      this.path(pts, { cls });
+    }
+    arrow(to, cls, label, from = [0, 0, 0]) {
+      const a = this.project(from), b = this.project(to);
+      el("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: `${cls}${b.depth < 0 ? " sfs-back" : ""}` }, this.layer);
+      if (label) {
+        const t = el("text", { x: b.x + 6, y: b.y - 6, class: `${cls}-text` }, this.layer);
+        t.textContent = label;
+      }
+    }
+    dot(p, cls, label) {
+      const q = this.project(p);
+      el("circle", { cx: q.x, cy: q.y, r: 6, class: `${cls}${q.depth < 0 ? " sfs-back" : ""}` }, this.layer);
+      if (label) { const t = el("text", { x: q.x + 9, y: q.y + 4, class: `${cls}-text` }, this.layer); t.textContent = label; }
+    }
+    render() {
+      this.layer.innerHTML = "";
+      el("circle", { cx: this.size / 2, cy: this.size / 2, r: this.R, class: "sfs-outline" }, this.layer);
+      this.greatCircle([0, 0, 1], "sfs-grid");
+      this.greatCircle([0, 1, 0], "sfs-grid");
+      this.greatCircle([1, 0, 0], "sfs-grid");
+      this.arrow([1.25, 0, 0], "sfs-axis", "s₁"); this.arrow([0, 1.25, 0], "sfs-axis", "s₂"); this.arrow([0, 0, 1.25], "sfs-axis", "s₃");
+      this.draw(this);
+    }
+  }
+
+  // Arc traced by v rotating about n by angle th, with an arrow head.
+  function rotationArc(sp, v, n, th) {
+    const pts = [];
+    const steps = Math.max(2, Math.ceil((64 * th) / Math.PI));
+    for (let k = 0; k <= steps; k++) pts.push(rotate(v, n, (th * k) / steps));
+    sp.path(pts, { cls: "sfs-arc" });
+  }
+
+  const REFS = {
+    "H (+s₁)": [1, 0, 0], "V (−s₁)": [-1, 0, 0], "+45° (+s₂)": [0, 1, 0],
+    "−45° (−s₂)": [0, -1, 0], "R (+s₃)": [0, 0, 1], "L (−s₃)": [0, 0, -1], "elliptical": unit([0.6, -0.5, 0.62]),
+  };
+
+  // ---------------------------------------------------------------- widget 1: rotation explorer
+  function rotationExplorer(root) {
+    const wrap = html("div", { class: "sfs-widget-grid" }, root);
+    const sp = new Sphere(wrap);
+    const panel = html("div", { class: "sfs-panel" }, wrap);
+    const st = { th: 1.0, az: 0.6, el: 0.5, ref: "H (+s₁)" };
+    const sel = html("select", {}, html("label", { class: "sfs-row" }, panel, ""));
+    sel.parentElement.prepend(html("span", { class: "sfs-label" }, null, "Reference SOP ŝ_ref"));
+    for (const k of Object.keys(REFS)) html("option", { value: k }, sel, k);
+    sel.addEventListener("change", () => { st.ref = sel.value; refresh(); });
+    const deg = (x) => `${Math.round((x * 180) / Math.PI)}°`;
+    const s1 = slider(panel, "Angle θ", 0, Math.PI, 0.01, st.th, (v) => { st.th = v; refresh(); }, (v) => `${v.toFixed(2)} rad`);
+    const s2 = slider(panel, "Axis azimuth", -Math.PI, Math.PI, 0.01, st.az, (v) => { st.az = v; refresh(); }, deg);
+    const s3 = slider(panel, "Axis elevation", -Math.PI / 2, Math.PI / 2, 0.01, st.el, (v) => { st.el = v; refresh(); }, deg);
+    const out = html("div", { class: "sfs-readout" }, panel);
+    function refresh() {
+      const n = fromAzEl(st.az, st.el), om = scale(n, st.th), ref = REFS[st.ref], now = rotate(ref, n, st.th);
+      const D = su2FromOmega(om);
+      sp.draw = (s) => {
+        s.arrow(scale(n, 1.15), "sfs-n", "n̂"); s.arrow(scale(n, -1.15), "sfs-n-neg");
+        // a small circle around the axis shows the right-handed sense
+        const ring = []; const a = unit(cross(n, Math.abs(n[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]));
+        for (let k = 0; k <= 40; k++) ring.push(add(scale(n, 1.05), scale(rotate(a, n, (1.6 * Math.PI * k) / 40), 0.12)));
+        s.path(ring, { cls: "sfs-sense" });
+        rotationArc(s, ref, n, st.th);
+        s.dot(ref, "sfs-ref", "ŝ_ref"); s.dot(now, "sfs-now", "ŝ_now");
+      };
+      sp.render();
+      out.innerHTML =
+        `<div><b>Ω</b> = θ n̂ = (${fmt(om[0])}, ${fmt(om[1])}, ${fmt(om[2])}) rad</div>` +
+        `<div>ŝ_now = (${fmt(now[0])}, ${fmt(now[1])}, ${fmt(now[2])})</div>` +
+        `<div class="sfs-matrix">D = <table><tr><td>${fmtC(D[0])}</td><td>${fmtC(D[1])}</td></tr>` +
+        `<tr><td>${fmtC(D[2])}</td><td>${fmtC(D[3])}</td></tr></table></div>` +
+        `<div class="sfs-note">Check: Ω recovered from D = (${omegaFromSU2(D).map((x) => fmt(x)).join(", ")}). Drag the sphere to turn it.</div>`;
+    }
+    [s1, s2, s3].forEach((s) => s.update());
+  }
+
+  // ---------------------------------------------------------------- widget 2: frame of the axis
+  function frameEffect(root) {
+    const wrap = html("div", { class: "sfs-widget-grid" }, root);
+    const sp = new Sphere(wrap);
+    const panel = html("div", { class: "sfs-panel" }, wrap);
+    const st = { th: 0.8, psi: 0, seed: 1 };
+    let B = randomRotation(st.seed);
+    const s1 = slider(panel, "Retardance of the squeeze", 0, Math.PI, 0.01, st.th, (v) => { st.th = v; refresh(); }, (v) => `${v.toFixed(2)} rad`);
+    const s2 = slider(panel, "Direction of the squeeze", 0, Math.PI, 0.01, st.psi, (v) => { st.psi = v; refresh(); }, (v) => `${Math.round((v * 180) / Math.PI)}°`);
+    const btn = html("button", { class: "md-button" }, panel, "Change the fiber after the squeeze");
+    btn.addEventListener("click", () => { st.seed++; B = randomRotation(st.seed); refresh(); });
+    const out = html("div", { class: "sfs-readout" }, panel);
+    function refresh() {
+      // Linear birefringence at angle psi in the local frame: axis in the s1-s2 plane at 2 psi.
+      const nLocal = [Math.cos(2 * st.psi), Math.sin(2 * st.psi), 0];
+      const nRx = B(nLocal);
+      sp.draw = (s) => {
+        s.greatCircle([0, 0, 1], "sfs-equator");
+        s.arrow(scale(nLocal, 1.1), "sfs-n-local", "n̂ local");
+        s.arrow(scale(nRx, 1.15), "sfs-n", "n̂ at receiver");
+      };
+      sp.render();
+      const om = scale(nRx, st.th);
+      out.innerHTML =
+        `<div>Axis where the fiber is squeezed: (${nLocal.map((x) => fmt(x, 2)).join(", ")}): linear, on the equator.</div>` +
+        `<div>Axis seen by the receiver: (${nRx.map((x) => fmt(x, 2)).join(", ")}).</div>` +
+        `<div><b>Ω</b> at the receiver = (${om.map((x) => fmt(x)).join(", ")}) rad</div>` +
+        `<div><b>θ = |Ω| = ${st.th.toFixed(3)} rad</b>, whatever the fiber after the squeeze.</div>`;
+    }
+    [s1, s2].forEach((s) => s.update());
+  }
+  function randomRotation(seed) {
+    let x = Math.sin(seed * 12.9898) * 43758.5453;
+    const r = () => { x = Math.sin(x) * 43758.5453; return x - Math.floor(x); };
+    const n = unit([r() - 0.5, r() - 0.5, r() - 0.5]), th = Math.PI * (0.3 + 0.7 * r());
+    return (v) => rotate(v, n, th);
+  }
+
+  // ---------------------------------------------------------------- tracker (su2-highpass/1)
+  function track(samples, fc) {
+    // samples: [{t (s), U (SU(2))}], returns theta per sample (NaN on reset)
+    let ref = null, last = null;
+    return samples.map(({ t, U }) => {
+      if (ref === null) { ref = U; last = t; return NaN; }
+      const dt = t - last, alpha = 1 - Math.exp(-2 * Math.PI * fc * dt);
+      if (alpha > 0.99) { ref = U; last = t; return NaN; }
+      let u = U;
+      const tr = u.reduce((acc, z, i) => acc + z[0] * ref[i][0] + z[1] * ref[i][1], 0);
+      if (tr < 0) u = u.map((z) => [-z[0], -z[1]]);
+      const th = norm(omegaFromSU2(mulABH(u, ref)));
+      const a = cadd(scale2(ref[0], 1 - alpha), scale2(u[0], alpha)), b = cadd(scale2(ref[1], 1 - alpha), scale2(u[1], alpha));
+      const m = Math.hypot(a[0], a[1], b[0], b[1]);
+      const an = [a[0] / m, a[1] / m], bn = [b[0] / m, b[1] / m];
+      ref = [an, bn, [-bn[0], bn[1]], [an[0], -an[1]]];
+      last = t;
+      return th;
+    });
+  }
+  const scale2 = (z, k) => [z[0] * k, z[1] * k];
+
+  // ---------------------------------------------------------------- line chart
+  function chart(parent, { width = 720, height = 260, xlabel = "", ylabel = "" } = {}) {
+    const svg = el("svg", { viewBox: `0 0 ${width} ${height}`, class: "sfs-chart", role: "img" }, parent);
+    const m = { l: 56, r: 14, t: 12, b: 38 };
+    return {
+      svg,
+      plot(series, xr, yr) {
+        svg.innerHTML = "";
+        const X = (x) => m.l + ((x - xr[0]) / (xr[1] - xr[0])) * (width - m.l - m.r);
+        const Y = (y) => height - m.b - ((y - yr[0]) / (yr[1] - yr[0])) * (height - m.t - m.b);
+        for (const tick of ticks(xr)) {
+          el("line", { x1: X(tick), x2: X(tick), y1: m.t, y2: height - m.b, class: "sfs-gridline" }, svg);
+          el("text", { x: X(tick), y: height - m.b + 16, class: "sfs-tick", "text-anchor": "middle" }, svg).textContent = +tick.toFixed(3);
+        }
+        for (const tick of ticks(yr)) {
+          el("line", { x1: m.l, x2: width - m.r, y1: Y(tick), y2: Y(tick), class: "sfs-gridline" }, svg);
+          el("text", { x: m.l - 6, y: Y(tick) + 4, class: "sfs-tick", "text-anchor": "end" }, svg).textContent = +tick.toFixed(3);
+        }
+        el("text", { x: (m.l + width - m.r) / 2, y: height - 6, class: "sfs-axislabel", "text-anchor": "middle" }, svg).textContent = xlabel;
+        el("text", { x: 14, y: (m.t + height - m.b) / 2, class: "sfs-axislabel", "text-anchor": "middle",
+          transform: `rotate(-90 14 ${(m.t + height - m.b) / 2})` }, svg).textContent = ylabel;
+        for (const s of series) {
+          let d = "", pen = false;
+          s.x.forEach((x, i) => {
+            const y = s.y[i];
+            if (!Number.isFinite(y)) { pen = false; return; }
+            d += `${pen ? "L" : "M"}${X(x).toFixed(1)},${Y(Math.max(yr[0], Math.min(yr[1], y))).toFixed(1)}`;
+            pen = true;
+          });
+          el("path", { d, class: s.cls, fill: "none" }, svg);
+        }
+      },
+    };
+  }
+  function ticks([a, b]) {
+    const span = b - a, step0 = Math.pow(10, Math.floor(Math.log10(span / 5)));
+    const step = [1, 2, 5, 10].map((k) => k * step0).find((s) => span / s <= 7);
+    const out = [];
+    for (let v = Math.ceil(a / step) * step; v <= b + 1e-9; v += step) out.push(v);
+    return out;
+  }
+
+  // ---------------------------------------------------------------- widget 3: high-pass
+  function highPass(root) {
+    const panel = html("div", { class: "sfs-panel sfs-panel-wide" }, root);
+    const st = { fc: 0.01, amp: 1.0, dur: 30, kind: "sustained" };
+    const sel = html("select", {}, html("label", { class: "sfs-row" }, panel));
+    sel.parentElement.prepend(html("span", { class: "sfs-label" }, null, "Perturbation"));
+    for (const [v, t] of [["sustained", "sustained squeeze"], ["tap", "tap (0.1 s)"], ["vibration", "vibration, 5 Hz"]]) html("option", { value: v }, sel, t);
+    sel.addEventListener("change", () => { st.kind = sel.value; refresh(); });
+    const s1 = slider(panel, "Cutoff f_c", -3, 0, 0.01, Math.log10(st.fc), (v) => { st.fc = Math.pow(10, v); refresh(); },
+      (v) => `${Math.pow(10, v).toPrecision(2)} Hz (τ = ${(1 / (2 * Math.PI * Math.pow(10, v))).toPrecision(2)} s)`);
+    const s2 = slider(panel, "Retardance", 0.1, 3, 0.01, st.amp, (v) => { st.amp = v; refresh(); }, (v) => `${v.toFixed(2)} rad`);
+    const s3 = slider(panel, "Duration (sustained)", 1, 80, 1, st.dur, (v) => { st.dur = v; refresh(); }, (v) => `${v} s`);
+    const c = chart(root, { xlabel: "time (s)", ylabel: "θ = |Ω| (rad)" });
+    function refresh() {
+      const rate = 50, T = 100, t0 = 10, n = [0.3, -0.5, 0.81];
+      const samples = [], applied = [];
+      for (let k = 0; k <= T * rate; k++) {
+        const t = k / rate, tt = t - t0;
+        let phi = 0;
+        if (st.kind === "sustained" && tt >= 0 && tt <= st.dur) phi = st.amp * Math.min(1, tt / 0.5, (st.dur - tt) / 0.5);
+        if (st.kind === "tap") phi = st.amp * Math.exp(-(tt * tt) / (2 * 0.1 * 0.1));
+        if (st.kind === "vibration" && tt >= 0 && tt <= 20) phi = st.amp * Math.sin(Math.PI * tt / 20) * Math.sin(2 * Math.PI * 5 * tt);
+        samples.push({ t, U: su2FromOmega(scale(unit(n), phi)) });
+        applied.push(Math.abs(phi));
+      }
+      const th = track(samples, st.fc);
+      const x = samples.map((s) => s.t);
+      c.plot([{ x, y: applied, cls: "sfs-line-applied" }, { x, y: th, cls: "sfs-line-theta" }], [0, T], [0, Math.max(0.2, st.amp * 1.1)]);
+    }
+    [s1, s2, s3].forEach((s) => s.update());
+    const legend = html("div", { class: "sfs-legend" }, root);
+    legend.innerHTML = `<span class="sfs-key sfs-key-applied"></span> applied retardance &nbsp; <span class="sfs-key sfs-key-theta"></span> θ from the tracker`;
+  }
+
+  // ---------------------------------------------------------------- widget 4: measured event
+  function measuredEvent(root) {
+    const src = root.dataset.src;
+    const c = chart(root, { xlabel: "time from the start of the event (s)", ylabel: "θ = |Ω| (rad)" });
+    fetch(src).then((r) => r.json()).then((d) => {
+      const cls = ["sfs-line-theta", "sfs-line-second"];
+      const series = d.series.map((s, i) => ({ x: d.t_s, y: s.theta_rad.map((v) => (v === null ? NaN : v)), cls: cls[i % 2] }));
+      c.plot(series, [d.t_s[0], d.t_s[d.t_s.length - 1]], [0, Math.PI]);
+      const legend = html("div", { class: "sfs-legend" }, root);
+      legend.innerHTML = d.series.map((s, i) => `<span class="sfs-key ${i % 2 ? "sfs-key-second" : "sfs-key-theta"}"></span> ${s.name}`).join(" &nbsp; ");
+    }).catch(() => (root.textContent = "Data not available."));
+  }
+
+  const WIDGETS = { "rotation-explorer": rotationExplorer, "frame-effect": frameEffect, "high-pass": highPass, "measured-event": measuredEvent };
+  function init() {
+    document.querySelectorAll(".sfs-widget[data-widget]").forEach((root) => {
+      if (root.dataset.ready) return;
+      root.dataset.ready = "1";
+      const f = WIDGETS[root.dataset.widget];
+      if (f) f(root);
+    });
+  }
+  if (typeof document$ !== "undefined") document$.subscribe(init);
+  else if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+
+  // Exposed for the self-check in the browser console.
+  window.sfs = { su2FromOmega, omegaFromSU2, rotate, track, mul };
+})();

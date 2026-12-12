@@ -1,0 +1,58 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        module: [".", "simulator", "telegraf"]
+    defaults:
+      run:
+        working-directory: ${{ matrix.module }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: ${{ matrix.module }}/go.mod
+          cache-dependency-path: ${{ matrix.module }}/go.mod
+      - run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - run: go vet ./...
+      - run: go test -race ./...
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - run: uv run --directory python pytest -q
+      - name: Test vectors are reproducible
+        run: |
+          uv run --no-project --with numpy python testvectors/generate.py
+          git diff --exit-code testvectors/
+      - name: Example dataset checksums
+        run: uv run --directory python sop-fiber-sensing verify ../datasets/synthetic-example
+  yang:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          repository: openconfig/public
+          path: ocpublic
+      - run: pip install pyang
+      - run: >
+          pyang --strict -p ocpublic/release/models -p ocpublic/third_party/ietf
+          yang/sop-fiber-sensing.yang
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+      - run: pip install zensical
+      - run: zensical build --clean --strict
