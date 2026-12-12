@@ -59,7 +59,9 @@ retardance $\varphi = \Delta\beta\, z$.
 In the figure, the top row shows the transverse electric field of the two
 HE$_{11}$ modes over the cross-section (cladding in grey, core in blue). The
 bottom row shows the polarization ellipse along 20 mm of fiber; the short arrow
-gives the sense of rotation of the field. The values of $B$ are illustrative, of
+gives the sense of rotation of the field. The sphere shows the same SOP on the
+Poincaré sphere from $z = 0$ to 20 mm: it turns on a circle about the $s_1$ axis,
+where the two modes sit, by the retardance $\Delta\beta\, z$. The values of $B$ are illustrative, of
 the order of fibers made on purpose with an elliptical core. A standard telecom
 fiber is much closer to round: its residual $B$ is of order $10^{-7}$, with beat
 lengths of meters to tens of meters, and it changes along the fiber. Fibers that

@@ -51,3 +51,5 @@
 .sfs-pol-dir { fill: none; stroke: #1971c2; stroke-width: 2.4; }
 .sfs-arrowhead { fill: var(--md-default-fg-color--light); }
 .sfs-arrowhead-pol { fill: #1971c2; }
+.sfs-mode-x { stroke: #e8590c; stroke-width: 2.5; } .sfs-mode-x-text { fill: #e8590c; font-size: 12px; font-weight: 600; }
+.sfs-mode-y { stroke: #2b8a3e; stroke-width: 2.5; } .sfs-mode-y-text { fill: #2b8a3e; font-size: 12px; font-weight: 600; }

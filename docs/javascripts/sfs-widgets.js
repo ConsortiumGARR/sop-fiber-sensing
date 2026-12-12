@@ -337,7 +337,24 @@
     el("path", { d: "M0,0 L10,5 L0,10 z", class: "sfs-arrowhead" }, axMk);
     const polUrl = `url(#${polMk.id})`, axUrl = `url(#${axMk.id})`;
     const strip = el("g", {}, svg2);
+    // Poincaré sphere: SOP trajectory from z = 0 to Z_MAX.
+    const wrap = html("div", { class: "sfs-widget-grid" }, root);
+    const sp = new Sphere(wrap, 320);
+    const sphereOut = html("div", { class: "sfs-panel sfs-readout" }, wrap);
     const note = html("div", { class: "sfs-note" }, root);
+    // Normalized Stokes vector of (Ex, Ey), site convention s3 = −2 Im(Ex* Ey).
+    const stokesOf = (Ex, Ey) => {
+      const xy = cmul(conj(Ex), Ey), p = Ex[0] ** 2 + Ex[1] ** 2 + Ey[0] ** 2 + Ey[1] ** 2;
+      return [(Ex[0] ** 2 + Ex[1] ** 2 - Ey[0] ** 2 - Ey[1] ** 2) / p, (2 * xy[0]) / p, (-2 * xy[1]) / p];
+    };
+    const jonesAt = (psi, phi) => [[Math.cos(psi) * Math.cos(phi / 2), -Math.cos(psi) * Math.sin(phi / 2)],
+                                   [Math.sin(psi) * Math.cos(phi / 2), Math.sin(psi) * Math.sin(phi / 2)]];
+    const kindOf = (sv) => {
+      const a = Math.abs(sv[2]);
+      if (a < 0.02) return "linear";
+      if (a > 0.98) return sv[2] > 0 ? "circular, right-handed" : "circular, left-handed";
+      return sv[2] > 0 ? "elliptical, right-handed" : "elliptical, left-handed";
+    };
 
     function crossSection(cx, cy, pol, a, b, title, sub) {
       const g = el("g", {}, sec);
@@ -397,6 +414,27 @@
         el("line", { x1: cx, y1: yc + 45, x2: cx, y2: yc + 51, class: "sfs-axis" }, strip);
         el("text", { x: cx, y: yc + 66, class: "sfs-tick", "text-anchor": "middle" }, strip).textContent = (z * 1e3).toFixed(0);
       }
+      // Sphere: trajectory over [0, Z_MAX], input and output points.
+      const phiEnd = isFinite(LB) ? (2 * Math.PI * Z_MAX) / LB : 0;
+      const sIn = stokesOf(...jonesAt(psi, 0)), sOut = stokesOf(...jonesAt(psi, phiEnd));
+      const steps = Math.min(4000, Math.max(2, Math.ceil(phiEnd / 0.05)));
+      const traj = [];
+      for (let k = 0; k <= steps; k++) traj.push(stokesOf(...jonesAt(psi, (phiEnd * k) / steps)));
+      sp.draw = (sph) => {
+        sph.arrow([1.15, 0, 0], "sfs-mode-x", "x mode"); sph.arrow([-1.15, 0, 0], "sfs-mode-y", "y mode");
+        if (phiEnd > 0) sph.path(traj, { cls: "sfs-arc" });
+        sph.dot(sIn, "sfs-ref", "z = 0"); sph.dot(sOut, "sfs-now", `z = ${Z_MAX * 1e3} mm`);
+      };
+      sp.render();
+      sphereOut.innerHTML =
+        `<div><b>At z = ${Z_MAX * 1e3} mm</b></div>` +
+        `<div>retardance φ = Δβ·z = ${phiEnd.toFixed(2)} rad (${(phiEnd / (2 * Math.PI)).toFixed(2)} turns)</div>` +
+        `<div>ŝ(0) = (${sIn.map((x) => fmt(x)).join(", ")})</div>` +
+        `<div>ŝ(z) = (${sOut.map((x) => fmt(x)).join(", ")})</div>` +
+        `<div>SOP: ${kindOf(sOut)}</div>` +
+        `<div class="sfs-note">Along z the SOP turns on a circle about the s₁ axis, the axis of the two modes, ` +
+        `with s₁ = cos 2ψ fixed: one full turn per beat length. Drag the sphere to turn it.</div>`;
+
       note.textContent = deg
         ? "Every polarization is a mode of the round fiber, so the SOP is the same at every z."
         : (st.psi % 90 === 0
