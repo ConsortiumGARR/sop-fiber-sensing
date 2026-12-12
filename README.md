@@ -31,7 +31,7 @@ cp .env.example .env        # change the passwords
 docker compose up -d --build
 ```
 
-Then open Grafana at <http://localhost:3000>. See
+Then open Grafana at <http://localhost:17300>. See
 [Example stack](https://consortiumgarr.github.io/sop-fiber-sensing/getting-started/stack/).
 
 Read the example dataset in Python:

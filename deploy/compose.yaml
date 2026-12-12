@@ -55,7 +55,7 @@ services:
       RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:?set it in .env}
       RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:?set it in .env}
     ports:
-      - "${RUSTFS_CONSOLE_PORT:-9001}:9001"   # web console
+      - "${RUSTFS_CONSOLE_PORT:-17301}:9001"   # web console
     volumes:
       - rustfs-data:/data
     restart: unless-stopped
@@ -70,7 +70,7 @@ services:
       S3_SECRET_KEY: ${S3_SECRET_KEY}
       S3_BUCKET: ${S3_BUCKET:-sop}
     ports:
-      - "${GRAFANA_PORT:-3000}:3000"
+      - "${GRAFANA_PORT:-17300}:3000"
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro

@@ -27,7 +27,7 @@ cp .env.example .env        # change the passwords
 docker compose up -d --build
 ```
 
-Open Grafana at <http://localhost:3000> (user `admin`, password from `.env`). The
+Open Grafana at <http://localhost:17300> (user `admin`, password from `.env`). The
 **SOP live** dashboard shows the subcarrier-mean rotation angle and vector of each
 channel as they arrive. The simulated perturbations repeat every two minutes.
 
@@ -35,7 +35,7 @@ Telegraf rotates its archives every 10 minutes. About a minute later the
 exporter has written them to `deploy/data/dataset/` and to the bucket, and the
 **SOP archive** dashboard can read them: pick a part and set the time range to
 the 10 minutes before the Unix time at the end of its name. The RustFS console is
-at <http://localhost:9001>.
+at <http://localhost:17301/rustfs/console/>.
 
 !!! note "Limits of the archive dashboard"
     The Parquet-S3 datasource reads one file per query. Its SQL selects, filters
