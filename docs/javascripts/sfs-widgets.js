@@ -452,7 +452,7 @@
     const st = { fc: 0.01, amp: 1.0, dur: 30, kind: "sustained" };
     const sel = html("select", {}, html("label", { class: "sfs-row" }, panel));
     sel.parentElement.prepend(html("span", { class: "sfs-label" }, null, "Perturbation"));
-    for (const [v, t] of [["sustained", "sustained squeeze"], ["tap", "tap (0.1 s)"], ["vibration", "vibration, 5 Hz"]]) html("option", { value: v }, sel, t);
+    for (const [v, t] of [["sustained", "sustained squeeze"], ["tap", "tap (0.1 s)"], ["vibration", "vibration, 5 Hz"], ["pwave", "seismic P-wave packet"]]) html("option", { value: v }, sel, t);
     sel.addEventListener("change", () => { st.kind = sel.value; s3.input.disabled = st.kind !== "sustained"; refresh(); });
     const s1 = slider(panel, "Cutoff f_c", -3, 0, 0.01, Math.log10(st.fc), (v) => { st.fc = Math.pow(10, v); refresh(); },
       (v) => `${Math.pow(10, v).toPrecision(2)} Hz (τ = ${(1 / (2 * Math.PI * Math.pow(10, v))).toPrecision(2)} s)`);
@@ -469,15 +469,23 @@
         if (st.kind === "sustained" && tt >= 0 && tt <= st.dur) phi = st.amp * Math.min(1, tt / 0.5, (st.dur - tt) / 0.5);
         if (st.kind === "tap") phi = st.amp * Math.exp(-(tt * tt) / (2 * 0.1 * 0.1));
         if (st.kind === "vibration" && tt >= 0 && tt <= 20) phi = st.amp * Math.sin(Math.PI * tt / 20) * Math.sin(2 * Math.PI * 5 * tt);
+        if (st.kind === "pwave" && tt >= 0) {
+          // Impulsive onset (rise 0.2 s), exponential coda (τ = 3 s), frequency gliding from 8 Hz to 2 Hz.
+          const env = (1 - Math.exp(-tt / 0.2)) * Math.exp(-tt / 3);
+          // phase of instantaneous frequency f(t) = 2 + 6 exp(-t / 2.5) Hz
+          const ph = 2 * Math.PI * (2 * tt + 15 * (1 - Math.exp(-tt / 2.5)));
+          phi = st.amp * env * (0.8 * Math.sin(ph) + 0.2 * Math.sin(2.3 * ph + 1));
+        }
         samples.push({ t, U: su2FromOmega(scale(unit(n), phi)) });
         applied.push(Math.abs(phi));
       }
       const th = track(samples, st.fc);
       const x = samples.map((s) => s.t);
       // Fast perturbations are shown in a zoomed window around them.
-      const xr = { sustained: [0, T], tap: [8, 14], vibration: [18, 22] }[st.kind];
+      const xr = { sustained: [0, T], tap: [8, 14], vibration: [18, 22], pwave: [8, 24] }[st.kind];
       c.plot([{ x, y: th, cls: "sfs-line-theta" }, { x, y: applied, cls: "sfs-line-applied" }], xr, [0, Math.max(0.2, st.amp * 1.1)]);
-      zoom.textContent = st.kind === "sustained" ? "" : `Zoom on t = ${xr[0]}–${xr[1]} s: the perturbation is much faster than the reference, so θ follows it.`;
+      zoom.textContent = st.kind === "sustained" ? "" : `Zoom on t = ${xr[0]}–${xr[1]} s: the perturbation is much faster than the reference, so θ follows it.` +
+        (st.kind === "pwave" ? " The packet has an impulsive onset, a dominant frequency that glides from about 8 Hz to 2 Hz and a coda that decays in a few seconds, like the P wave of a nearby earthquake." : "");
     }
     [s1, s2, s3].forEach((s) => s.update());
     const legend = html("div", { class: "sfs-legend" }, root);
