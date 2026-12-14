@@ -7,6 +7,16 @@ title: About
 SOP Fiber Sensing is developed at **Consortium GARR**, the Italian national
 research and education network.
 
+## Funding
+
+This work is funded by the European Union under the Horizon Europe project
+[SENSEI](https://senseiproject.eu/) (Smart European Networks for Sensing the
+Environment and Internet quality), grant agreement No
+[101189545](https://cordis.europa.eu/project/id/101189545). Views and opinions
+expressed are however those of the authors only and do not necessarily reflect
+those of the European Union. Neither the European Union nor the granting
+authority can be held responsible for them.
+
 ## License
 
 - Code: [Apache License 2.0](https://github.com/ConsortiumGARR/sop-fiber-sensing/blob/main/LICENSE).

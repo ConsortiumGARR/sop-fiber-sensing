@@ -10,5 +10,6 @@
   ],
   "license": "Apache-2.0",
   "keywords": ["state of polarization", "fiber sensing", "Jones matrix", "coherent optics", "gNMI", "OpenConfig", "FAIR data"],
-  "access_right": "open"
+  "access_right": "open",
+  "grants": [{"id": "10.13039/501100000780::101189545"}]
 }

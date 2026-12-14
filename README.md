@@ -52,6 +52,16 @@ the Python tests, the reproducibility check of the test vectors, and a strict
 build of the website. It needs Go ≥ 1.26 (the tracker module alone needs 1.24), [uv](https://docs.astral.sh/uv/) and
 [Zensical](https://zensical.org/).
 
+## Funding
+
+This work is funded by the European Union under the Horizon Europe project
+[SENSEI](https://senseiproject.eu/) (Smart European Networks for Sensing the
+Environment and Internet quality), grant agreement No
+[101189545](https://cordis.europa.eu/project/id/101189545). Views and opinions
+expressed are however those of the authors only and do not necessarily reflect
+those of the European Union. Neither the European Union nor the granting
+authority can be held responsible for them.
+
 ## Citing
 
 See [`CITATION.cff`](CITATION.cff). Each release is archived on Zenodo.
