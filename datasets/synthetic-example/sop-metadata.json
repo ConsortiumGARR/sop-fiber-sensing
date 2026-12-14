@@ -12,6 +12,15 @@
       "affiliation": "Consortium GARR"
     }
   ],
+  "funding": [
+    {
+      "funder": "European Commission",
+      "funder_id": "https://doi.org/10.13039/501100000780",
+      "award_id": "101189545",
+      "award_title": "SENSEI: Smart European Networks for Sensing the Environment and Internet quality",
+      "award_uri": "https://cordis.europa.eu/project/id/101189545"
+    }
+  ],
   "sources": [
     {
       "id": "sim-node-a",

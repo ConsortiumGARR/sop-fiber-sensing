@@ -127,6 +127,15 @@ def write_ro_crate(root: pathlib.Path, metadata: dict) -> pathlib.Path:
     files = sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file() and p.name != "ro-crate-metadata.json")
     people = [{"@id": c.get("orcid") or f"#{c['name']}", "@type": "Person", "name": c["name"],
                **({"affiliation": c["affiliation"]} if c.get("affiliation") else {})} for c in metadata.get("creators", [])]
+    funders: dict[str, dict] = {}
+    grants = []
+    for i, f in enumerate(metadata.get("funding", [])):
+        org_id = f.get("funder_id") or f"#funder-{f['funder']}"
+        funders.setdefault(org_id, {"@id": org_id, "@type": "Organization", "name": f["funder"]})
+        grants.append({"@id": f.get("award_uri") or f"#grant-{f.get('award_id') or i}", "@type": "Grant",
+                       **({"name": f["award_title"]} if f.get("award_title") else {}),
+                       **({"identifier": f["award_id"]} if f.get("award_id") else {}),
+                       "funder": {"@id": org_id}})
     graph = [
         {"@id": "ro-crate-metadata.json", "@type": "CreativeWork",
          "conformsTo": {"@id": "https://w3id.org/ro/crate/1.1"}, "about": {"@id": "./"}},
@@ -136,8 +145,11 @@ def write_ro_crate(root: pathlib.Path, metadata: dict) -> pathlib.Path:
          "datePublished": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
          "conformsTo": {"@id": SPEC_URL},
          "author": [{"@id": p["@id"]} for p in people],
+         **({"funder": [{"@id": o} for o in funders], "funding": [{"@id": g["@id"]} for g in grants]} if grants else {}),
          "hasPart": [{"@id": f} for f in files]},
         *people,
+        *funders.values(),
+        *grants,
         *[{"@id": f, "@type": "File", **({"encodingFormat": "application/vnd.apache.parquet"} if f.endswith(".parquet") else {})}
           for f in files],
     ]

@@ -43,3 +43,22 @@ def test_roundtrip_and_provenance(tmp_path):
     assert ds.verify_checksums(tmp_path) == []
     path.write_bytes(path.read_bytes() + b"x")
     assert ds.verify_checksums(tmp_path) == [path.relative_to(tmp_path).as_posix()]
+
+
+def test_ro_crate_funding(tmp_path):
+    from sopfibersensing.export import write_ro_crate
+
+    meta = {"title": "t", "creators": [{"name": "A"}],
+            "funding": [{"funder": "European Commission", "funder_id": "https://doi.org/10.13039/501100000780",
+                         "award_id": "101189545", "award_title": "SENSEI",
+                         "award_uri": "https://cordis.europa.eu/project/id/101189545"}]}
+    graph = {e["@id"]: e for e in json.loads(write_ro_crate(tmp_path, meta).read_text())["@graph"]}
+    root = graph["./"]
+    assert root["funder"] == [{"@id": "https://doi.org/10.13039/501100000780"}]
+    assert root["funding"] == [{"@id": "https://cordis.europa.eu/project/id/101189545"}]
+    grant = graph["https://cordis.europa.eu/project/id/101189545"]
+    assert grant["@type"] == "Grant" and grant["identifier"] == "101189545"
+    assert graph["https://doi.org/10.13039/501100000780"]["@type"] == "Organization"
+
+    no_funding = json.loads(write_ro_crate(tmp_path, {"title": "t"}).read_text())["@graph"]
+    assert "funding" not in no_funding[1]

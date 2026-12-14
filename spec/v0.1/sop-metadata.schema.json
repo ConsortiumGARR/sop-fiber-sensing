@@ -25,6 +25,21 @@
         }
       }
     },
+    "funding": {
+      "type": "array",
+      "description": "Grants that funded the production of the dataset",
+      "items": {
+        "type": "object",
+        "required": ["funder"],
+        "properties": {
+          "funder": { "type": "string", "description": "Name of the funding organization" },
+          "funder_id": { "type": "string", "format": "uri", "description": "Persistent identifier of the funder, e.g. a Crossref Funder ID or ROR URI" },
+          "award_id": { "type": "string", "description": "Grant or award number" },
+          "award_title": { "type": "string", "description": "Name of the funded project" },
+          "award_uri": { "type": "string", "format": "uri", "description": "Page of the award, e.g. its CORDIS record" }
+        }
+      }
+    },
     "sources": {
       "type": "array",
       "minItems": 1,

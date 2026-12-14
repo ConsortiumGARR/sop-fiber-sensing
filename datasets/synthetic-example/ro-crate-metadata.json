@@ -29,6 +29,16 @@
      "@id": "https://orcid.org/0009-0003-3339-7147"
     }
    ],
+   "funder": [
+    {
+     "@id": "https://doi.org/10.13039/501100000780"
+    }
+   ],
+   "funding": [
+    {
+     "@id": "https://cordis.europa.eu/project/id/101189545"
+    }
+   ],
    "hasPart": [
     {
      "@id": "L0/date=2026-01-15/part-2026-01-15T12-00.parquet"
@@ -49,6 +59,20 @@
    "@type": "Person",
    "name": "Matteo Colantonio",
    "affiliation": "Consortium GARR"
+  },
+  {
+   "@id": "https://doi.org/10.13039/501100000780",
+   "@type": "Organization",
+   "name": "European Commission"
+  },
+  {
+   "@id": "https://cordis.europa.eu/project/id/101189545",
+   "@type": "Grant",
+   "name": "SENSEI: Smart European Networks for Sensing the Environment and Internet quality",
+   "identifier": "101189545",
+   "funder": {
+    "@id": "https://doi.org/10.13039/501100000780"
+   }
   },
   {
    "@id": "L0/date=2026-01-15/part-2026-01-15T12-00.parquet",
