@@ -56,7 +56,7 @@ build of the website. It needs Go ≥ 1.26 (the tracker module alone needs 1.24)
 
 This work is funded by the European Union under the Horizon Europe project
 [SENSEI](https://senseiproject.eu/) (Smart European Networks for Sensing the
-Environment and Internet quality), grant agreement No
+Environment and Internet quality), grant agreement No 
 [101189545](https://cordis.europa.eu/project/id/101189545). Views and opinions
 expressed are however those of the authors only and do not necessarily reflect
 those of the European Union. Neither the European Union nor the granting
